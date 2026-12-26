@@ -187,15 +187,19 @@ async function faceToggle(){
  try{const c=await navigator.credentials.create({publicKey:{challenge:rand(),rp:{name:'Gallary'},user:{id:rand(),name:user.name,displayName:user.name},
   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
   face=[...new Uint8Array(c.rawId)];store('hv_face',face);draw();toast('Face ID-ն միացված է ✓')}catch(e){toast('Face ID-ն չհաջողվեց միացնել')}}
-async function faceUnlock(){
+let faceBusy=false;
+async function faceUnlock(auto){
+ if(faceBusy||!face||$('lock').hidden)return;faceBusy=true;
  try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:new Uint8Array(face)}],userVerification:'required',timeout:60000}});
-  $('lock').hidden=true;$('lock').replaceChildren()}catch(e){toast('Չհաջողվեց, գրեք PIN-ը')}}
+  $('lock').hidden=true;$('lock').replaceChildren()}catch(e){if(auto!==true)toast('Չհաջողվեց, գրեք PIN-ը')}finally{faceBusy=false}}
 function lock(){
  if(!pin)return;close();const box=$('lock'),v=pinInput('PIN');let sure=false;
  v.oninput=async()=>{if(v.value.length<4)return;if(await hash(v.value)===pin){box.hidden=true;box.replaceChildren()}else{v.value='';toast('Սխալ PIN')}};
  const forgot=btn('Մոռացե՞լ եք PIN-ը',()=>{if(!sure){sure=true;forgot.textContent='Ջնջել ԲՈԼՈՐ տվյալները';return}
   items=[];save();pin=null;store('hv_pin',null);face=null;store('hv_face',null);box.hidden=true;box.replaceChildren();draw()});
- box.replaceChildren(...[h('h1',{textContent:'🔒 Gallary'}),face?btn('🙂 Բացել Face ID-ով',faceUnlock):null,v,forgot].filter(Boolean));box.hidden=false}
+ box.replaceChildren(...[h('h1',{textContent:'🔒 Gallary'}),face?btn('🙂 Բացել Face ID-ով',faceUnlock):null,v,forgot].filter(Boolean));box.hidden=false;
+ box.onclick=e=>{if(e.target===box||e.target.tagName==='H1')faceUnlock()};
+ if(face)setTimeout(()=>faceUnlock(true),$('splash')?1700:200)}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
   card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
