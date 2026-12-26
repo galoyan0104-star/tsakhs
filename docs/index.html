@@ -130,7 +130,7 @@ function dropCoin(){
 function pigCard(){
  if(!goal)return card(h('div',{className:'pig',textContent:'🐷'}),btn('Դնել խնայողության նպատակ',goalForm,'main'));
  const p=Math.min(1,goal.saved/goal.target),fill=h('div');fill.style.width=p*100+'%';
- return card(h('div',{className:'pig',textContent:p>=1?'🐷👑':'🐷'}),h('div',{className:'row'},h('strong',{textContent:goal.name}),h('b',{textContent:Math.floor(p*100)+'%'})),h('div',{className:'tank'},fill),
+ return card(h('div',{className:'pig',textContent:p>=1?'🐷👑':'🐷'}),h('div',{className:'row'},h('strong',{textContent:goal.name,translate:false}),h('b',{textContent:Math.floor(p*100)+'%'})),h('div',{className:'tank'},fill),
   text(money(goal.saved)+' / '+money(goal.target),'mute'),btn('🪙 Գցել գումար',dropCoin,'main'),btn('✎ Փոխել նպատակը',goalForm,'main'))}
 function streak(){const days=new Set(items.map(x=>new Date(x.id).toDateString())),d=new Date();let n=0;if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}return n}
 function medals(){
@@ -161,13 +161,13 @@ function payForm(x){
   if(!(a>0)||a>left(x))return toast('Գրեք 1-ից '+money(left(x)));
   auth(()=>{x.paid=(x.paid||0)+a;(x.payments??=[]).push({a,d:today()});if(x.paid>=x.amount)x.done=true;save();close();draw();toast('Պահպանվեց ✓');if(x.done)party();else moneyIn()})},'main'))}
 function smsForm(x){
- const body=h('textarea',{value:'Բարև '+x.note+'։ Հիշեցնում եմ '+money(left(x))+' պարտքի մասին'+(x.due?' (ժամկետը՝ '+x.due+')':'')+'։ Շնորհակալություն։'});
+ const body=h('textarea',{value:lang==='ru'?'Здравствуйте, '+x.note+'. Напоминаю о долге '+money(left(x))+(x.due?' (срок: '+x.due+')':'')+'. Спасибо.':'Բարև '+x.note+'։ Հիշեցնում եմ '+money(left(x))+' պարտքի մասին'+(x.due?' (ժամկետը՝ '+x.due+')':'')+'։ Շնորհակալություն։'});
  const link=h('a',{className:'main sms',textContent:'💬 Բացել SMS-ը'}),set=()=>link.href='sms:'+(x.phone||'').replace(/[^+\d]/g,'')+'&body='+encodeURIComponent(body.value);
  body.oninput=set;set();
  sheet(h('h1',{textContent:'Հիշեցում'}),body,link,btn('📋 Պատճենել',()=>navigator.clipboard?.writeText(body.value).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով')),'main'))}
 function person(name){
  const list=items.filter(x=>isDebt(x)&&x.note.trim().toLowerCase()===name.trim().toLowerCase()).reverse();
- sheet(h('h1',{textContent:name}),text('Ձեզ պարտք է՝ '+money(sum('owed',list))),text('Դուք պարտք եք՝ '+money(sum('owe',list))),
+ sheet(h('h1',{textContent:name,translate:false}),text('Ձեզ պարտք է՝ '+money(sum('owed',list))),text('Դուք պարտք եք՝ '+money(sum('owe',list))),
   ...list.map(x=>card(h('div',{className:'row'},h('span',{textContent:NAMES[x.type]+' · '+x.date}),h('b',{textContent:money(x.amount)})),
    ...(x.payments??[]).map(p=>text('Վճարվեց '+money(p.a)+' · '+p.d,'mute')),text(left(x)?'Մնացել է '+money(left(x)):'Փակված է','mute'))))}
 function row(x,i){
@@ -180,7 +180,7 @@ function row(x,i){
   acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>auth(()=>{x.done=!x.done;if(!x.done&&x.paid>=x.amount){x.paid=0;x.payments=[]}redraw();if(x.done)party()})));
  }
  acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>auth(()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})})));
- const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),
+ const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d,translate:false}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),
   x.paid&&!x.done?text('Վճարված՝ '+money(x.paid)+' · մնացել է '+money(left(x)),'mute'):null,
   isDebt(x)&&x.due?text((late(x)?'⚠️ Ուշացած է · ':'Ժամկետ՝ ')+x.due,late(x)?'warn':'mute'):null,acts);
  el.classList.add('item');if(late(x))el.classList.add('late');el.style.animationDelay=Math.min(i,8)*40+'ms';return el}
@@ -255,20 +255,51 @@ function gate({title,onOk,onCode,cancel,forgot,useFace}){
  if(useFace&&face){if($('splash'))setTimeout(()=>tryFace(true),1700);else tryFace(true)}}
 function auth(action){if(!pin)return action();gate({title:'Հաստատեք գործարքը',onOk:action,cancel:true,useFace:true})}
 const unlocked=v=>{try{if(v)sessionStorage.setItem('hv_open','1');return sessionStorage.getItem('hv_open')==='1'}catch(e){return false}};
-function welcome(){const w=h('div',{id:'welcome'},h('b',{textContent:'Բարի գալուստ'}),h('span',{textContent:user&&user.name!=='Հյուր'?user.name:''}));document.body.append(w);setTimeout(()=>w.remove(),2300)}
+function welcome(){const w=h('div',{id:'welcome'},h('b',{textContent:'Բարի գալուստ'}),h('span',{textContent:user&&user.name!=='Հյուր'?user.name:'',translate:false}));document.body.append(w);setTimeout(()=>w.remove(),2300)}
 function lock(){if(!pin||unlocked())return;close();gate({title:'🔒 Gallary',forgot:true,useFace:true,onOk:()=>{unlocked(true);welcome()}})}
 function pinForm(){
  if(pin)return gate({title:'Գրեք PIN-ը՝ անջատելու համար',cancel:true,onOk:()=>{pin=face=null;store('hv_pin',null);store('hv_face',null);draw();toast('PIN-ն անջատված է')}});
  gate({title:'Նոր PIN (4 թիվ)',cancel:true,onCode:first=>gate({title:'Կրկնեք PIN-ը',cancel:true,onCode:async second=>{
   if(first!==second)return toast('PIN-երը չեն համընկնում');pin=await hash(second);store('hv_pin',pin);unlocked(true);draw();toast('PIN-ը պահպանվեց ✓')}})})}
+const RU={"7 օր անընդմեջ": "7 дней подряд", "Face ID-ն անջատված է": "Face ID выключен", "Face ID-ն միացված է ✓": "Face ID включён ✓", "Face ID-ն չհաջողվեց միացնել": "Не удалось включить Face ID", "PIN-երը չեն համընկնում": "PIN-коды не совпадают", "PIN-ը պահպանվեց ✓": "PIN сохранён ✓", "PIN-ն անջատված է": "PIN выключен", "Ամսական բյուջե": "Бюджет на месяц", "Ամսական սահման (֏), 0՝ անջատել": "Лимит на месяц (֏), 0 — выключить", "Ամսվա բյուջե": "Бюджет месяца", "Այլ": "Другое", "Այս հեռախոսում արդեն հաշիվ կա, սեղմեք «Մուտք»": "На этом телефоне уже есть аккаунт, нажмите «Вход»", "Այս հեռախոսում հաշիվ չկա, նախ գրանցվեք": "Аккаунта нет, сначала зарегистрируйтесь", "Աշխատավարձ": "Зарплата", "Առաջին քայլը": "Первый шаг", "Առողջություն": "Здоровье", "Ավելացրեք առաջին գրառումը": "Добавьте первую запись", "Ավելացրեք ծախս՝ գրաֆիկը տեսնելու համար": "Добавьте расход, чтобы увидеть график", "Արտահանում": "Экспорт", "Բարի գալուստ": "Добро пожаловать", "Բյուջեի մեջ եք": "В рамках бюджета", "Բոլորը": "Все", "Գաղտնաբառ": "Пароль", "Գաղտնաբառերը չեն համընկնում": "Пароли не совпадают", "Գաղտնաբառը՝ առնվազն 8 նիշ, տառեր և թվեր": "Пароль: минимум 8 знаков, буквы и цифры", "Գլխավոր": "Главная", "Գումար (֏)": "Сумма (֏)", "Գումարը փոքր է արդեն վճարվածից": "Сумма меньше уже оплаченного", "Գույնը": "Цвет", "Գրանցվել": "Зарегистрироваться", "Գրաֆիկ": "График", "Գրեք PIN-ը՝ անջատելու համար": "Введите PIN, чтобы выключить", "Գրեք անունը": "Введите имя", "Գրեք գումարը": "Введите сумму", "Գրեք ճիշտ հեռախոսահամար կամ էլ. փոստ": "Введите верный телефон или эл. почту", "Գրեք նպատակն ու գումարը": "Введите цель и сумму", "Գրեք՝ գումարը, հետո նշումը, օր.՝ 500 հաց": "Напишите сумму и заметку: 500 хлеб", "Գցել": "Положить", "Դեռ գրառում չկա։ Սեղմեք +": "Записей пока нет. Нажмите +", "Դնել խնայողության նպատակ": "Поставить цель накопления", "Դրեք բյուջե և մի գերազանցեք": "Задайте бюджет и не превышайте", "Եկամուտ": "Доход", "Ես եմ պարտք": "Я должен", "Ընդհանուր ծախս": "Общий расход", "Ինձ են պարտք": "Мне должны", "Լցրեք խոզուկը": "Наполните копилку", "Խանութ": "Магазин", "Խմբագրել": "Изменить", "Խոզուկը կշտացավ 🐷": "Копилка пополнена 🐷", "Ծախս": "Расход", "Կանաչ": "Зелёный", "Կապույտ": "Синий", "Կարգավորումներ": "Настройки", "Կարգեր": "Настройки", "Կոմունալ": "Коммуналка", "Կրկնեք PIN-ը": "Повторите PIN", "Կրկնեք գաղտնաբառը": "Повторите пароль", "Հաշիվը պահվում է միայն այս սարքում։": "Аккаунт хранится только на этом телефоне.", "Հաստատե՞լ գրառումը": "Подтвердить запись?", "Հաստատել․ ներկա տվյալները կփոխարինվեն": "Подтвердить: данные заменятся", "Հաստատեք գործարքը": "Подтвердите операцию", "Հեռախոս (SMS-ի համար)": "Телефон (для SMS)", "Հեռախոսահամար կամ էլ. փոստ": "Телефон или эл. почта", "Հետ բերել": "Вернуть", "Հիշեցում": "Напоминание", "Հյուր": "Гость", "Ձեր անունը": "Ваше имя", "Ձեր փողը՝ մեկ հայացքով": "Ваши деньги с одного взгляда", "Մանուշակագույն": "Фиолетовый", "Մասնակի վճարում": "Частичная оплата", "Մեդալներ": "Медали", "Մնացորդ": "Остаток", "Մոռացե՞լ եք PIN-ը": "Забыли PIN?", "Մոռացե՞լ եք գաղտնաբառը": "Забыли пароль?", "Մուտք գործել": "Войти", "Նախ դրեք PIN կոդ": "Сначала задайте PIN", "Նշում կամ անուն": "Заметка или имя", "Նոր PIN (4 թիվ)": "Новый PIN (4 цифры)", "Նոր գրառում": "Новая запись", "Նպատակը հասած է 🏆": "Цель достигнута 🏆", "Նպատակը հասած է": "Цель достигнута", "Նպատակը, օր.՝ նոր հեռախոս": "Цель, например: новый телефон", "Ոսկեգույն": "Золотой", "Որքա՞ն եք գցում (֏)": "Сколько кладёте (֏)?", "Որքա՞ն է պետք (֏)": "Сколько нужно (֏)?", "Որքա՞ն վճարվեց (֏)": "Сколько оплачено (֏)?", "Չեղարկել": "Отмена", "Չհաջողվեց, գրեք PIN-ը": "Не вышло, введите PIN", "Պահեք ֆայլը կամ պատճենեք տեքստը Նշումներում։": "Сохраните файл или скопируйте текст в Заметки.", "Պահուստային պատճեն": "Резервная копия", "Պահպանել": "Сохранить", "Պահպանվեց ✓": "Сохранено ✓", "Պատճենեք ձեռքով": "Скопируйте вручную", "Պատճենվեց": "Скопировано", "Պարտքեր": "Долги", "Պարտքերի հաշվեկշիռ": "Баланс долгов", "Պարտքը փակված է": "Долг закрыт", "Ջնջել ԲՈԼՈՐ տվյալները և գրանցվել նորից": "Стереть ВСЁ и зарегистрироваться заново", "Ջնջել ԲՈԼՈՐ տվյալները": "Стереть ВСЕ данные", "Ջնջել նպատակը": "Удалить цель", "Ջնջել": "Удалить", "Ջնջվեց": "Удалено", "Սա ճիշտ պատճեն չէ": "Это неверная копия", "Սխալ PIN": "Неверный PIN", "Սխալ տվյալներ կամ գաղտնաբառ": "Неверные данные или пароль", "Սնունդ": "Еда", "Վերադարձի ժամկետ": "Срок возврата", "Վերականգնել": "Восстановить", "Վերականգնում": "Восстановление", "Վերականգնվեց ✓": "Восстановлено ✓", "Վիճակագրություն": "Статистика", "Տեղադրեք պատճենի տեքստը": "Вставьте текст копии", "Տրանսպորտ": "Транспорт", "Փակել": "Закрыть", "Փակեք մեկ պարտք": "Закройте один долг", "Փակված է": "Закрыто", "↺ Բացել": "↺ Открыть снова", "☀️ Լուսավոր ռեժիմ": "☀️ Светлая тема", "♻️ Վերականգնել պատճենից": "♻️ Восстановить из копии", "⚠️ Բյուջեն գերազանցված է": "⚠️ Бюджет превышен", "⚠️ Մոտենում եք սահմանին": "⚠️ Близко к лимиту", "⚠️ Ուշացած է": "⚠️ Просрочено", "✎ Խմբագրել": "✎ Изменить", "✎ Փոխել նպատակը": "✎ Изменить цель", "✓ Հաստատել": "✓ Подтвердить", "✓ Վերադարձված": "✓ Возвращено", "✗ Չպահպանել": "✗ Не сохранять", "➗ Մասնակի": "➗ Частично", "⬇️ Ներբեռնել ֆայլը": "⬇️ Скачать файл", "🌙 Մութ ռեժիմ": "🌙 Тёмная тема", "🐷 Խոզուկ-գանձատուփ": "🐷 Копилка", "👤 Պատմություն": "👤 История", "💬 Բացել SMS-ը": "💬 Открыть SMS", "💬 Հիշեցնել": "💬 Напомнить", "💼 Ամսական բյուջե": "💼 Бюджет на месяц", "💾 Պահուստային պատճեն": "💾 Резервная копия", "📋 Պատճենել": "📋 Копировать", "📝 Գրանցում": "📝 Регистрация", "📤 Արտահանել աղյուսակ": "📤 Экспорт таблицы", "🔇 Ձայները անջատված են": "🔇 Звуки выключены", "🔊 Ձայները միացված են": "🔊 Звуки включены", "🔍 Որոնել": "🔍 Поиск", "🔑 Մուտք": "🔑 Вход", "🔒 Դնել PIN կոդ": "🔒 Задать PIN", "🔓 Անջատել PIN-ը": "🔓 Выключить PIN", "🗑 Ջնջել": "🗑 Удалить", "🙂 Անջատել Face ID-ն": "🙂 Выключить Face ID", "🙂 Միացնել Face ID": "🙂 Включить Face ID", "🚪 Դուրս գալ": "🚪 Выйти", "🪙 Գցել գումար": "🪙 Положить деньги", "🪙 Գցել խոզուկը": "🪙 В копилку", "📣 Կիսվել ծրագրով": "📣 Поделиться приложением", "✍️ Կարծիք գրել": "✍️ Оставить отзыв", "❓ Ինչպես օգտվել": "❓ Как пользоваться", "Ձեր կարծիքը": "Ваш отзыв", "Ի՞նչ դուր եկավ, ի՞նչ է պակասում": "Что понравилось, чего не хватает?", "Ուղարկել": "Отправить", "Ուղարկեք մեզ ցանկացած հաղորդագրությամբ։": "Отправьте нам любым мессенджером.", "Գրեք կարծիքը": "Напишите отзыв", "Ավելացրեք գրառում": "Добавьте запись", "Սեղմեք +՝ ծախս կամ եկամուտ գրելու համար։": "Нажмите +, чтобы записать расход или доход.", "Հետևեք պարտքերին": "Следите за долгами", "«Պարտքեր» բաժնում դրեք ժամկետ և ուղարկեք հիշեցում։": "В разделе «Долги» ставьте срок и отправляйте напоминание.", "Հավաքեք խոզուկում": "Копите в копилке", "Դրեք նպատակ և գցեք գումար։": "Поставьте цель и откладывайте деньги.", "Պաշտպանեք տվյալները": "Защитите данные", "«Կարգեր» բաժնում դրեք PIN և արեք պահուստային պատճեն։": "В настройках задайте PIN и сделайте резервную копию.", "Հաջորդը": "Далее", "Սկսել": "Начать", "Բաց թողնել": "Пропустить"},PREFIX=[["Ինձ՝ ", "Мне: "], ["Ես՝ ", "Я: "], ["Եկամուտ՝ ", "Доход: "], ["Ծախս՝ ", "Расход: "], ["Վճարված՝ ", "Оплачено: "], ["մնացել է ", "осталось "], ["Մնացել է ", "Осталось "], ["Ժամկետ՝ ", "Срок: "], ["Ձեզ պարտք է՝ ", "Вам должны: "], ["Դուք պարտք եք՝ ", "Вы должны: "], ["Վճարվեց ", "Оплачено "], ["Գրառումներ՝ ", "Записей: "], ["Հիմա՝ ", "Сейчас: "], ["Գրեք 1-ից ", "Введите от 1 до "]];
+let lang=load('hv_lang','hy');
+function tr(t){if(RU[t]!==undefined&&Object.hasOwn(RU,t))return RU[t];
+ if(t.includes(' · '))return t.split(' · ').map(tr).join(' · ');
+ if(t.includes('․ մնացել է ')){const [a,b]=t.split('․ մնացել է ');return a+': осталось '+b}
+ for(const [a,b] of PREFIX)if(t.startsWith(a))return b+t.slice(a.length);return t}
+function translate(n){
+ if(n.nodeType===3){if(n.parentElement?.closest('[translate=no],textarea,script,style'))return;const v=tr(n.data);if(v!==n.data)n.data=v;return}
+ if(n.nodeType!==1||n.matches('[translate=no]'))return;
+ if(n.placeholder)n.placeholder=tr(n.placeholder);
+ n.childNodes.forEach(translate)}
+if(lang==='ru'){document.documentElement.lang='ru';translate(document.body);
+ new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(translate))).observe(document.body,{childList:true,subtree:true})}
+const langChips=()=>chips([['hy','Հայերեն'],['ru','Русский']],lang,v=>{if(v!==lang){store('hv_lang',v);location.reload()}});
+function shareApp(){
+ const url=location.origin+location.pathname;
+ if(navigator.share)return navigator.share({title:'Gallary',url}).catch(()=>{});
+ navigator.clipboard?.writeText(url).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով'))}
+function feedback(){
+ const area=h('textarea',{placeholder:'Ի՞նչ դուր եկավ, ի՞նչ է պակասում',maxLength:1000});
+ sheet(h('h1',{textContent:'Ձեր կարծիքը'}),text('Ուղարկեք մեզ ցանկացած հաղորդագրությամբ։','mute'),area,btn('Ուղարկել',()=>{const t='Gallary: '+area.value.trim();
+  if(!area.value.trim())return toast('Գրեք կարծիքը');
+  if(navigator.share)return navigator.share({text:t}).catch(()=>{});
+  navigator.clipboard?.writeText(t).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով'))},'main'))}
+const STEPS=[['➕','Ավելացրեք գրառում','Սեղմեք +՝ ծախս կամ եկամուտ գրելու համար։'],['🤝','Հետևեք պարտքերին','«Պարտքեր» բաժնում դրեք ժամկետ և ուղարկեք հիշեցում։'],['🐷','Հավաքեք խոզուկում','Դրեք նպատակ և գցեք գումար։'],['🔒','Պաշտպանեք տվյալները','«Կարգեր» բաժնում դրեք PIN և արեք պահուստային պատճեն։']];
+function tour(i=0){
+ const [icon,title,body]=STEPS[i],last=i===STEPS.length-1,done=()=>{store('hv_tour',true);close()};
+ sheet(h('div',{className:'pig',textContent:icon}),h('h1',{textContent:title}),text(body),btn(last?'Սկսել':'Հաջորդը',()=>last?done():tour(i+1),'main'),last?'':btn('Բաց թողնել',done,'main'));
+ $('sheet').lastChild.remove()}
 function settings(){
- return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact,'mute')),
+ return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name,translate:false}),h('div',{textContent:user.contact,className:'mute',translate:false})),
   card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
   btn(soundOn?'🔊 Ձայները միացված են':'🔇 Ձայները անջատված են',()=>{soundOn=!soundOn;store('hv_sound',soundOn);draw();coin()},'main'),
   text('Գույնը','mute'),chips([['','Կանաչ'],['gold','Ոսկեգույն'],['purple','Մանուշակագույն'],['blue','Կապույտ']],theme,v=>{theme=v;store('hv_theme',v);draw()}),
   btn('💼 Ամսական բյուջե',budgetForm,'main'),btn(pin?'🔓 Անջատել PIN-ը':'🔒 Դնել PIN կոդ',pinForm,'main'),
   btn(face?'🙂 Անջատել Face ID-ն':'🙂 Միացնել Face ID',faceToggle,'main'),
   btn('💾 Պահուստային պատճեն',backup,'main'),btn('♻️ Վերականգնել պատճենից',restore,'main'),btn('📤 Արտահանել աղյուսակ',exportData,'main'),
+  btn('📣 Կիսվել ծրագրով',shareApp,'main'),btn('✍️ Կարծիք գրել',feedback,'main'),btn('❓ Ինչպես օգտվել',()=>tour(),'main'),
+  text('Լեզու / Язык','mute'),langChips(),
   btn('🚪 Դուրս գալ',()=>{inside=false;store('hv_in',false);draw()},'main'))]}
 let inside=load('hv_in',true);
 const passHash=async(pass,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
@@ -300,7 +331,7 @@ function register(){
    enter()}finally{busy=false}};
  const forgot=btn('Մոռացե՞լ եք գաղտնաբառը',()=>{if(!sure){sure=true;forgot.textContent='Ջնջել ԲՈԼՈՐ տվյալները և գրանցվել նորից';return}
   authTab=null;items=[];save();user=pin=face=null;budget=0;for(const k of ['hv_user','hv_pin','hv_face'])store(k,null);store('hv_budget',0);goal=null;store('hv_goal',null);draw()},'main');
- return [h('section',{className:'card hero'},text('💰','big'),text('Gallary','big'),text('Ձեր փողը՝ մեկ հայացքով','mute')),
+ return [langChips(),h('section',{className:'card hero'},text('💰','big'),text('Gallary','big'),text('Ձեր փողը՝ մեկ հայացքով','mute')),
   card(chips([['in','🔑 Մուտք'],['up','📝 Գրանցում']],login?'in':'up',v=>{authTab=v;draw()}),login?null:name,contact,pass,login?null:again,
    login?null:text('Գաղտնաբառը՝ առնվազն 8 նիշ, տառեր և թվեր','mute'),btn(login?'Մուտք գործել':'Գրանցվել',send,'main'),login&&has?forgot:null,
    text('Հաշիվը պահվում է միայն այս սարքում։','mute'))]}
@@ -312,7 +343,7 @@ function draw(){
  $('nav').hidden=!ready;$('nav').style.display=ready?'':'none';$('fab').hidden=!ready||!['home','debts'].includes(page);
  const view=$('view');view.replaceChildren(...(ready?PAGES[page][2]():register()).filter(Boolean));
  if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
- if(ready)queueMicrotask(askQuick);
+ if(ready)queueMicrotask(()=>{askQuick();if(!asking&&!load('hv_tour',false)&&!document.body.classList.contains('open'))tour()});
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
 // Quick entry from an iPhone shortcut: #q=5000 հաց  (+ means income). Saved only after the user confirms.
 let asking=false;
