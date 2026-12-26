@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ծախս ու Պարտք</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Ծախս ու Պարտք">
+<meta name="claude:search" content="Ծախսերի, եկամուտների և պարտքերի հաշվառման ծրագիր հայերեն։ Ունի գրանցում, գրառումների որոնում և խմբագրում, վիճակագրություն և տվյալների արտահանում։">
+<style>
+:root{--bg:#f2f5f4;--card:#fff;--ink:#13201b;--mute:#6a7a73;--acc:#0f8a63;--acc2:#0b5f7a;--bad:#d0473f;--line:#dfe7e3}
+:root[data-dark]{--bg:#0d1211;--card:#18201e;--ink:#eaf1ee;--mute:#91a39b;--acc:#2fbf8f;--acc2:#1b6f8c;--bad:#f47c72;--line:#29342f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}
+.big{font-size:34px;font-weight:800;margin:4px 0}.mute{color:var(--mute);font-size:14px}.hero .mute{color:#fffc}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:center}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px}
+button{cursor:pointer;transition:transform .15s,background .2s}button:active{transform:scale(.94)}
+input{width:100%;margin-top:8px}
+.main{width:100%;margin-top:10px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{padding:7px 12px;font-size:14px;border-radius:20px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.item{animation:up .35s both}.in{color:var(--acc)}.out{color:var(--bad)}.done{opacity:.45;text-decoration:line-through}
+.item .chips{justify-content:flex-end}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+#view{animation:up .3s}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:2}
+nav button{flex:1;max-width:96px;border:0;font-size:12px;padding:6px 2px}nav b{display:block;font-size:20px}
+#fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;font-size:30px;background:var(--acc);color:#fff;border:0;box-shadow:0 8px 20px #0004;z-index:2}
+#veil{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;max-height:90vh;overflow:auto;margin:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:.3s cubic-bezier(.2,.8,.2,1);z-index:4}
+.open #veil{opacity:1;pointer-events:auto}.open #sheet{transform:none;visibility:visible}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;animation:up .25s;z-index:5}
+#toast.on{display:flex}#toast button{background:none;color:inherit;border:0;font-weight:700}
+.bar{height:10px;border-radius:5px;background:var(--acc);margin:4px 0 12px;animation:grow .7s both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+textarea{width:100%;height:120px;margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main><div id="view"></div></main>
+<button id="fab" aria-label="Ավելացնել">+</button>
+<nav id="nav"></nav>
+<div id="veil"></div><div id="sheet" role="dialog"></div>
+<div id="toast" class="row" role="status"></div>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let items=load('hashvark',[]),user=load('hv_user',null);
+let dark=load('hv_dark',matchMedia('(prefers-color-scheme:dark)').matches),page='home',filter='all',query='';
+items.forEach((x,i)=>x.id??=Date.now()+i);
+const save=()=>store('hashvark',items);
+const money=n=>Math.round(n).toLocaleString('hy-AM')+' ֏';
+const isDebt=x=>x.type==='owe'||x.type==='owed';
+const NAMES={out:'Ծախս',in:'Եկամուտ',owed:'Ինձ են պարտք',owe:'Ես եմ պարտք'};
+const CATS=['Սնունդ','Տրանսպորտ','Կոմունալ','Առողջություն','Խանութ','Աշխատավարձ','Այլ'];
+function h(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null));return e}
+const btn=(text,onclick,cls='')=>h('button',{type:'button',textContent:text,onclick,className:cls});
+const card=(...k)=>h('section',{className:'card'},...k);
+const text=(t,c='')=>h('div',{textContent:t,className:c});
+function chips(list,current,pick){const box=h('div',{className:'chips'});list.forEach(([v,t])=>{const b=btn(t,()=>{[...box.children].forEach(c=>c.setAttribute('aria-pressed',c===b));pick(v)});b.setAttribute('aria-pressed',v===current);box.append(b)});return box}
+const sum=(t,list=items)=>list.filter(x=>x.type===t&&!x.done).reduce((a,x)=>a+x.amount,0);
+function hero(label,value,left,right){const big=text('','big'),t0=performance.now();
+ const step=t=>{const p=Math.min(1,(t-t0)/600);big.textContent=money(value*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)};
+ big.textContent=money(value);requestAnimationFrame(step);
+ return h('section',{className:'card hero'},text(label,'mute'),big,h('div',{className:'row mute'},h('span',{textContent:left}),h('span',{textContent:right})))}
+function toast(msg,undo){const t=$('toast');t.replaceChildren(h('span',{textContent:msg}));if(undo)t.append(btn('Հետ բերել',()=>{undo();t.className='row'}));t.className='row on';clearTimeout(toast.id);toast.id=setTimeout(()=>t.className='row',3500)}
+const close=()=>document.body.classList.remove('open');
+function sheet(...k){$('sheet').replaceChildren(...k,btn('Փակել',close,'main'));document.body.classList.add('open')}
+function form(old){
+ let type=old?.type??(page==='debts'?'owed':'out'),cat=old?.cat??'Այլ';
+ const amount=h('input',{type:'number',inputMode:'decimal',placeholder:'Գումար (֏)',value:old?.amount??''});
+ const note=h('input',{maxLength:60,placeholder:'Նշում կամ անուն',value:old?.note??''});
+ const quick=h('div',{className:'chips'},...[500,1000,5000,10000].map(n=>btn('+'+n,()=>amount.value=(+amount.value||0)+n)));
+ const ok=btn('Պահպանել',()=>{const a=+amount.value;if(!(a>0))return toast('Գրեք գումարը');
+  const data={type,cat,amount:a,note:note.value.trim()||cat};
+  if(old)Object.assign(old,data);else items.push({...data,id:Date.now(),date:new Date().toLocaleDateString('hy-AM')});
+  save();close();draw();toast('Պահպանվեց ✓')},'main');
+ sheet(h('h1',{textContent:old?'Խմբագրել':'Նոր գրառում'}),chips(Object.entries(NAMES),type,v=>type=v),amount,quick,note,chips(CATS.map(c=>[c,c]),cat,v=>cat=v),ok);
+}
+function row(x,i){
+ const good=x.type==='in'||x.type==='owed',d=x.done?' done':'';
+ const acts=h('div',{className:'chips'});
+ if(isDebt(x))acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>{x.done=!x.done;save();draw()}));
+ acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>{const at=items.indexOf(x);items.splice(at,1);save();draw();toast('Ջնջվեց',()=>{items.splice(at,0,x);save();draw()})}));
+ const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),acts);
+ el.classList.add('item');el.style.animationDelay=Math.min(i,8)*40+'ms';return el}
+function listPage(debts){
+ const mine=items.filter(x=>isDebt(x)===debts),list=h('div');
+ const fill=()=>{const found=mine.filter(x=>(filter==='all'||x.type===filter)&&x.note.toLowerCase().includes(query.toLowerCase())).reverse();
+  list.replaceChildren(...found.map(row));if(!found.length)list.append(card(text('Դեռ գրառում չկա։ Սեղմեք +','mute')))};
+ const search=h('input',{placeholder:'🔍 Որոնել',value:query,oninput:e=>{query=e.target.value;fill()}});
+ const tabs=chips([['all','Բոլորը'],...(debts?['owed','owe']:['in','out']).map(t=>[t,NAMES[t]])],filter,v=>{filter=v;fill()});
+ fill();
+ const a=sum(debts?'owed':'in'),b=sum(debts?'owe':'out');
+ return [hero(debts?'Պարտքերի հաշվեկշիռ':'Մնացորդ',a-b,(debts?'Ինձ՝ ':'Եկամուտ՝ ')+money(a),(debts?'Ես՝ ':'Ծախս՝ ')+money(b)),search,tabs,h('br'),list]}
+function stats(){
+ const out=items.filter(x=>x.type==='out'),total=sum('out');
+ const bars=CATS.map(c=>[c,sum('out',out.filter(x=>(x.cat??'Այլ')===c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+ const box=card(...bars.flatMap(([c,v])=>{const bar=h('div',{className:'bar'});bar.style.width=v/total*100+'%';return [h('div',{className:'row'},h('span',{textContent:c}),h('b',{textContent:money(v)})),bar]}));
+ if(!bars.length)box.append(text('Ավելացրեք ծախս՝ գրաֆիկը տեսնելու համար','mute'));
+ return [h('h1',{textContent:'Վիճակագրություն'}),hero('Ընդհանուր ծախս',total,'Գրառումներ՝ '+out.length,''),box]}
+function exportData(){
+ const csv=['Տեսակ,Գումար,Նշում,Ամսաթիվ',...items.map(x=>[NAMES[x.type],x.amount,'"'+x.note.replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',x.date].join(','))].join('\n');
+ const area=h('textarea',{value:csv,readOnly:true});
+ sheet(h('h1',{textContent:'Արտահանում'}),area,btn('📋 Պատճենել',()=>{area.select();navigator.clipboard?.writeText(csv).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով'))},'main'))}
+function settings(){
+ return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
+  card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),btn('📤 Արտահանել տվյալները',exportData,'main'),
+  btn('🚪 Դուրս գալ',()=>{user=null;store('hv_user',null);draw()},'main'))]}
+function register(){
+ const name=h('input',{placeholder:'Ձեր անունը',maxLength:40,autocomplete:'name'});
+ const contact=h('input',{placeholder:'Հեռախոս կամ էլ. փոստ (ըստ ցանկության)',maxLength:60});
+ const enter=n=>{user={name:n,contact:contact.value.trim()};store('hv_user',user);page='home';draw()};
+ return [h('section',{className:'card hero'},text('💰','big'),text('Ծախս ու Պարտք','big'),text('Ձեր փողը՝ մեկ հայացքով','mute')),
+  card(h('strong',{textContent:'Գրանցում'}),name,contact,btn('Սկսել',()=>name.value.trim()?enter(name.value.trim()):toast('Գրեք անունը'),'main'),btn('Շարունակել որպես հյուր',()=>enter('Հյուր'),'main'),text('Տվյալները պահվում են միայն այս սարքում։','mute'))]}
+const PAGES={home:['🏠','Գլխավոր',()=>listPage(false)],debts:['🤝','Պարտքեր',()=>listPage(true)],stats:['📊','Գրաֆիկ',stats],settings:['⚙️','Կարգեր',settings]};
+function go(p){page=p;filter='all';query='';draw();scrollTo(0,0)}
+function draw(){
+ document.documentElement.toggleAttribute('data-dark',dark);
+ $('nav').hidden=!user;$('nav').style.display=user?'':'none';$('fab').hidden=!user||!['home','debts'].includes(page);
+ const view=$('view');view.replaceChildren(...(user?PAGES[page][2]():register()).filter(Boolean));
+ if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
+ $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
+$('fab').onclick=()=>form();$('veil').onclick=close;
+draw();
+</script>
+</body>
+</html>
