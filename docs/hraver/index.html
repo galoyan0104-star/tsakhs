@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Հրավեր</title>
+<style>
+:root{--a:#0f7a57;--b:#05291e;--g:#f7d774;--ink:#fff}
+[data-theme=rose]{--a:#b4536f;--b:#4a1a2b;--g:#ffe3c4}
+[data-theme=night]{--a:#2b3a80;--b:#0a0e24;--g:#e8d9a0}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:17px system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 20%,var(--a),var(--b) 75%) fixed}
+main{max-width:460px;margin:auto;padding:24px 18px 40px;text-align:center}
+h1{color:var(--g);font-size:32px;margin:8px 0 16px}
+input,select,textarea,button,a.btn{width:100%;font:inherit;border-radius:14px;padding:13px;margin-top:10px;border:1px solid #fff5;background:#fff1;color:#fff}
+input,select,textarea{background:#fff;color:#222;min-height:50px}label{display:block;text-align:left;margin-top:12px;font-size:14px;opacity:.85}label>*{margin-top:4px}
+button,a.btn{display:block;cursor:pointer;text-decoration:none;text-align:center}.main{background:var(--g);border-color:var(--g);color:#1d1606;font-weight:700}
+.card{border:2px solid var(--g);border-radius:26px;padding:34px 20px;outline:1px solid var(--g);outline-offset:6px;margin:14px 6px 26px;animation:up 1s both}
+.who{font-size:40px;font-weight:800;color:var(--g);line-height:1.2;margin:14px 0;overflow-wrap:anywhere}
+.count{display:flex;justify-content:center;gap:10px;margin:18px 0}.count div{background:#fff1;border-radius:14px;padding:10px;min-width:68px}.count b{display:block;font-size:26px;color:var(--g)}
+.open{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--b);z-index:2;border:0;border-radius:0;margin:0}
+.open span{font-size:110px;animation:beat 1.4s ease-in-out infinite}
+.petal{position:fixed;top:-30px;pointer-events:none;animation:fall linear infinite}
+@keyframes up{from{opacity:0;transform:translateY(60px) scale(.94)}}@keyframes beat{50%{transform:scale(1.12)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.petal{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $=document.getElementById('app');
+function h(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e}
+const TYPES={wedding:['💍','Հարսանիքի հրավեր','Սիրով հրավիրում ենք ձեզ կիսելու մեր ուրախությունը'],birthday:['🎂','Ծննդյան հրավեր','Արի՛ միասին նշենք'],christening:['🕊️','Կնունքի հրավեր','Սիրով հրավիրում ենք ձեզ կնունքին']};
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const nice=d=>{const [y,m,day]=d.split('-');return day+'.'+m+'.'+y};
+
+function editor(){
+ document.documentElement.dataset.theme='';
+ let old={};try{old=JSON.parse(localStorage.getItem('hraver_draft'))||{}}catch(e){}
+ const f={};
+ const field=(key,label,el)=>{f[key]=el;if(old[key])el.value=old[key];return h('label',{},label,el)};
+ const select=list=>h('select',{},...list.map(([v,t])=>new Option(t,v)));
+ const link=h('div'),collect=()=>Object.fromEntries(Object.entries(f).map(([k,e])=>[k,e.value.trim()]));
+ $.replaceChildren(h('h1',{textContent:'💌 Ստեղծիր հրավեր'}),
+  field('type','Ինչ առիթ է',select(Object.entries(TYPES).map(([k,v])=>[k,v[0]+' '+v[1]]))),
+  field('who','Անունները',h('input',{placeholder:'Արամ և Անի',maxLength:60})),
+  field('date','Օրը',h('input',{type:'date'})),field('time','Ժամը',h('input',{type:'time'})),
+  field('place','Վայրը',h('input',{placeholder:'Ռեստորանի անունը, քաղաքը',maxLength:100})),
+  field('note','Ձեր խոսքը (ըստ ցանկության)',h('textarea',{maxLength:200})),
+  field('phone','Ձեր հեռախոսահամարը՝ պատասխանների համար',h('input',{type:'tel',placeholder:'+374 …',maxLength:20})),
+  field('theme','Ձևավորում',select([['green','Կանաչ և ոսկե'],['rose','Վարդագույն'],['night','Գիշերային']])),
+  h('button',{className:'main',textContent:'✨ Ստեղծել հրավերը',onclick:()=>{const d=collect();
+   if(!d.who||!d.date||!d.time||!d.place){link.textContent='Լրացրեք անունները, օրը, ժամը և վայրը';return}
+   try{localStorage.setItem('hraver_draft',JSON.stringify(d))}catch(e){}
+   const url=location.origin+location.pathname+'#i='+enc(d),status=h('p');
+   link.replaceChildren(h('a',{className:'btn',href:url,textContent:'👀 Տեսնել հրավերը'}),
+    h('button',{className:'main',textContent:'📤 Ուղարկել հյուրերին',onclick:()=>{if(navigator.share)navigator.share({title:TYPES[d.type][1],url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>status.textContent='Հղումը պատճենվեց')}}),status);
+   link.scrollIntoView({behavior:'smooth'})}}),link);
+}
+
+function calendar(d){
+ const stamp=d.date.replace(/-/g,'')+'T'+d.time.replace(':','')+'00';
+ const clean=s=>s.replace(/[\r\n]+/g,' ').replace(/[\\;,]/g,'\\$&');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hraver//HY','BEGIN:VEVENT','UID:hraver-'+stamp,'DTSTAMP:'+stamp,'DTSTART:'+stamp,'DURATION:PT4H','SUMMARY:'+clean(TYPES[d.type][1]+' · '+d.who),'LOCATION:'+clean(d.place),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+ h('a',{href:URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),download:'hraver.ics'}).click()}
+
+let timer;
+function invite(d){
+ const [emoji,title,words]=TYPES[d.type]||TYPES.wedding;
+ document.documentElement.dataset.theme=d.theme;
+ const count=h('div',{className:'count'});
+ const tick=()=>{const ms=new Date(d.date+'T'+d.time)-Date.now();
+  if(!(ms>0))return count.replaceChildren(h('div',{textContent:'🎉 Օրը հասել է'}));
+  count.replaceChildren(...[[Math.floor(ms/864e5),'օր'],[Math.floor(ms/36e5)%24,'ժամ'],[Math.floor(ms/6e4)%60,'րոպե']].map(([n,t])=>h('div',{},h('b',{textContent:n}),t)))};
+ tick();clearInterval(timer);timer=setInterval(tick,30000);
+ const phone=(d.phone||'').replace(/[^+\d]/g,'');
+ const answer=(label,msg,cls)=>phone?h('a',{className:'btn '+cls,textContent:label,href:'sms:'+phone+'&body='+encodeURIComponent(msg)}):null;
+ const cover=h('button',{className:'open',onclick:()=>{cover.remove();
+  for(let i=0;i<22;i++){const p=h('span',{className:'petal',textContent:['✨','🌸','🤍'][i%3]});p.style.cssText=`left:${Math.random()*95}vw;animation-duration:${5+Math.random()*6}s;animation-delay:${Math.random()*4}s`;document.body.append(p)}}},
+  h('span',{textContent:'💌'}),h('b',{textContent:'Ձեզ հրավեր է եկել'}),h('div',{textContent:'Հպեք՝ բացելու համար'}));
+ $.replaceChildren(cover,h('div',{className:'card'},h('div',{textContent:emoji+' '+title}),h('div',{className:'who',textContent:d.who}),h('p',{textContent:d.note||words}),
+   h('h2',{textContent:nice(d.date)+' · '+d.time}),h('p',{textContent:'📍 '+d.place})),count,
+  h('a',{className:'btn',textContent:'🗺️ Ինչպես հասնել',href:'https://yandex.com/maps/?text='+encodeURIComponent(d.place),target:'_blank',rel:'noopener'}),
+  h('button',{textContent:'📅 Ավելացնել օրացույցում',onclick:()=>calendar(d)}),
+  answer('✅ Գալու եմ','Ողջույն։ Սիրով գալու եմ ('+d.who+', '+nice(d.date)+')։','main'),
+  answer('🙏 Չեմ կարող գալ','Ողջույն։ Ցավոք չեմ կարող գալ ('+d.who+', '+nice(d.date)+')։ Շնորհավորում եմ։',''),
+  h('a',{className:'btn',textContent:'💌 Ստեղծիր քո հրավերը',href:location.pathname}));
+}
+function route(){
+ document.querySelectorAll('.petal').forEach(e=>e.remove());scrollTo(0,0);
+ if(location.hash.startsWith('#i=')){try{const d=dec(location.hash.slice(3));if(d.who&&/^\d{4}-\d\d-\d\d$/.test(d.date)&&/^\d\d:\d\d/.test(d.time)&&typeof d.place==='string')return invite(d)}catch(e){}}
+ editor()}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
