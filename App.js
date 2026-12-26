@@ -55,7 +55,7 @@ export default function App() {
   if (!data.name) return (
     <SafeAreaView style={[s.fill, { backgroundColor: c.bg }]}>
       <View style={s.pad}>
-        <Text style={[text, s.title]}>💰 Ծախս ու Պարտք</Text>
+        <Text style={[text, s.title]}>💰 Gallary</Text>
         <TextInput style={input} placeholder="Ձեր անունը" placeholderTextColor={c.mute} value={name} onChangeText={setName} />
         <Btn on title="Սկսել" onPress={() => name.trim() && update({ ...data, name: name.trim() })} />
       </View>
