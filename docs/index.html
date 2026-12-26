@@ -46,7 +46,7 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 #splash,#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;z-index:9;padding:24px}
 #splash{z-index:10;animation:bye .5s 1.6s forwards}#splash b{font-size:48px;letter-spacing:2px;animation:pop .9s both}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes bye{to{opacity:0;visibility:hidden}}
-#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}#lock button{margin-top:12px;min-width:240px}
+#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}#lock button{margin-top:12px;min-width:240px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#splash{display:none}}
 </style>
 </head>
@@ -177,18 +177,30 @@ function pinForm(){
  const v=pinInput(pin?'Ներկա PIN':'Նոր PIN (4 թիվ)');
  sheet(h('h1',{textContent:pin?'Անջատել PIN-ը':'Դնել PIN'}),v,btn(pin?'Անջատել':'Պահպանել',async()=>{
   if(!/^\d{4}$/.test(v.value))return toast('Գրեք 4 թիվ');
-  if(pin){if(await hash(v.value)!==pin)return toast('Սխալ PIN');pin=null}else pin=await hash(v.value);
+  if(pin){if(await hash(v.value)!==pin)return toast('Սխալ PIN');pin=null;face=null;store('hv_face',null)}else pin=await hash(v.value);
   store('hv_pin',pin);close();draw();toast('Պահպանվեց ✓')},'main'))}
+let face=load('hv_face',null);
+const rand=()=>crypto.getRandomValues(new Uint8Array(32));
+async function faceToggle(){
+ if(face){face=null;store('hv_face',null);draw();return toast('Face ID-ն անջատված է')}
+ if(!pin)return toast('Նախ դրեք PIN կոդ');
+ try{const c=await navigator.credentials.create({publicKey:{challenge:rand(),rp:{name:'Gallary'},user:{id:rand(),name:user.name,displayName:user.name},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+  face=[...new Uint8Array(c.rawId)];store('hv_face',face);draw();toast('Face ID-ն միացված է ✓')}catch(e){toast('Face ID-ն չհաջողվեց միացնել')}}
+async function faceUnlock(){
+ try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:new Uint8Array(face)}],userVerification:'required',timeout:60000}});
+  $('lock').hidden=true;$('lock').replaceChildren()}catch(e){toast('Չհաջողվեց, գրեք PIN-ը')}}
 function lock(){
  if(!pin)return;close();const box=$('lock'),v=pinInput('PIN');let sure=false;
  v.oninput=async()=>{if(v.value.length<4)return;if(await hash(v.value)===pin){box.hidden=true;box.replaceChildren()}else{v.value='';toast('Սխալ PIN')}};
  const forgot=btn('Մոռացե՞լ եք PIN-ը',()=>{if(!sure){sure=true;forgot.textContent='Ջնջել ԲՈԼՈՐ տվյալները';return}
-  items=[];save();pin=null;store('hv_pin',null);box.hidden=true;box.replaceChildren();draw()});
- box.replaceChildren(h('h1',{textContent:'🔒 Gallary'}),v,forgot);box.hidden=false}
+  items=[];save();pin=null;store('hv_pin',null);face=null;store('hv_face',null);box.hidden=true;box.replaceChildren();draw()});
+ box.replaceChildren(...[h('h1',{textContent:'🔒 Gallary'}),face?btn('🙂 Բացել Face ID-ով',faceUnlock):null,v,forgot].filter(Boolean));box.hidden=false}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
   card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
   btn('💼 Ամսական բյուջե',budgetForm,'main'),btn(pin?'🔓 Անջատել PIN-ը':'🔒 Դնել PIN կոդ',pinForm,'main'),
+  btn(face?'🙂 Անջատել Face ID-ն':'🙂 Միացնել Face ID',faceToggle,'main'),
   btn('💾 Պահուստային պատճեն',backup,'main'),btn('♻️ Վերականգնել պատճենից',restore,'main'),btn('📤 Արտահանել աղյուսակ',exportData,'main'),
   btn('🚪 Դուրս գալ',()=>{user=null;store('hv_user',null);draw()},'main'))]}
 function register(){
