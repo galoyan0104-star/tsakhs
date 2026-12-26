@@ -46,7 +46,9 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 #splash,#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;z-index:9;padding:24px}
 #splash{z-index:10;animation:bye .5s 1.6s forwards}#splash b{font-size:48px;letter-spacing:2px;animation:pop .9s both}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes bye{to{opacity:0;visibility:hidden}}
-#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}.dots{font-size:30px;letter-spacing:12px;margin-bottom:8px}#lock h1{text-align:center}
+#lock[hidden]{display:none}
+#welcome{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;animation:bye .5s 1.7s forwards}
+#welcome b{font-size:40px;animation:pop .8s cubic-bezier(.2,1.4,.4,1) both}#welcome span{font-size:22px;animation:up .6s .4s both}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}.dots{font-size:30px;letter-spacing:12px;margin-bottom:8px}#lock h1{text-align:center}
 .keys{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin:8px 0}
 .keys button{width:76px;height:76px;border-radius:50%;font-size:28px;border:0;background:#fff3;color:#fff;touch-action:manipulation}
 #lock .link{background:none;border:0;color:#fff;margin-top:8px}#lock{overflow:auto;justify-content:safe center}
@@ -54,7 +56,7 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><b>Gallary</b><span>Ծախս ու Պարտք</span></div>
+<div id="splash" aria-hidden="true"><b>Gallary</b></div>
 <div id="lock" hidden></div>
 <main><div id="view"></div></main>
 <button id="fab" aria-label="Ավելացնել">+</button>
@@ -207,11 +209,13 @@ function gate({title,onOk,onCode,cancel,forgot,useFace}){
  box.hidden=false;
  if(useFace&&face){if($('splash'))setTimeout(()=>tryFace(true),1700);else tryFace(true)}}
 function auth(action){if(!pin)return action();gate({title:'Հաստատեք գործարքը',onOk:action,cancel:true,useFace:true})}
-function lock(){if(!pin)return;close();gate({title:'🔒 Gallary',forgot:true,useFace:true})}
+const unlocked=v=>{try{if(v)sessionStorage.setItem('hv_open','1');return sessionStorage.getItem('hv_open')==='1'}catch(e){return false}};
+function welcome(){const w=h('div',{id:'welcome'},h('b',{textContent:'Բարի գալուստ'}),h('span',{textContent:user&&user.name!=='Հյուր'?user.name:''}));document.body.append(w);setTimeout(()=>w.remove(),2300)}
+function lock(){if(!pin||unlocked())return;close();gate({title:'🔒 Gallary',forgot:true,useFace:true,onOk:()=>{unlocked(true);welcome()}})}
 function pinForm(){
  if(pin)return gate({title:'Գրեք PIN-ը՝ անջատելու համար',cancel:true,onOk:()=>{pin=face=null;store('hv_pin',null);store('hv_face',null);draw();toast('PIN-ն անջատված է')}});
  gate({title:'Նոր PIN (4 թիվ)',cancel:true,onCode:first=>gate({title:'Կրկնեք PIN-ը',cancel:true,onCode:async second=>{
-  if(first!==second)return toast('PIN-երը չեն համընկնում');pin=await hash(second);store('hv_pin',pin);draw();toast('PIN-ը պահպանվեց ✓')}})})}
+  if(first!==second)return toast('PIN-երը չեն համընկնում');pin=await hash(second);store('hv_pin',pin);unlocked(true);draw();toast('PIN-ը պահպանվեց ✓')}})})}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
   card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
@@ -234,7 +238,6 @@ function draw(){
  if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
 $('fab').onclick=()=>form();$('veil').onclick=close;
-let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>30000)lock()});
 draw();lock();setTimeout(()=>$('splash').remove(),2200);
 </script>
 </body>
