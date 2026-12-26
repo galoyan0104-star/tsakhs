@@ -23,9 +23,20 @@ button,a.btn{display:block;cursor:pointer;text-decoration:none;text-align:center
 .petal{position:fixed;top:-30px;pointer-events:none;animation:fall linear infinite}
 @keyframes up{from{opacity:0;transform:translateY(60px) scale(.94)}}@keyframes beat{50%{transform:scale(1.12)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.petal{display:none}}
+#splash{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,var(--a),var(--b) 75%);animation:bye .6s 2.3s forwards}
+#splash b{font-size:56px;color:var(--g)}#splash b i{font-style:normal;display:inline-block;animation:letter .7s cubic-bezier(.2,1.6,.4,1) both}#splash span{font-size:80px;animation:up .8s both}
+@keyframes letter{from{opacity:0;transform:translateY(40px) rotate(20deg) scale(.4)}}@keyframes bye{to{opacity:0;visibility:hidden}}
+.step{animation:inR .45s cubic-bezier(.2,.8,.2,1) both}.step.back{animation-name:inL}
+@keyframes inR{from{opacity:0;transform:translateX(70px)}}@keyframes inL{from{opacity:0;transform:translateX(-70px)}}
+.bar{height:8px;border-radius:4px;background:#fff2;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);transition:width .5s}
+.q{font-size:28px;color:var(--g);margin:34px 0 14px}.big{font-size:70px;margin-top:26px;animation:beat 2s ease-in-out infinite}
+.pick{font-size:20px;padding:20px;animation:up .5s both}.pick[aria-pressed=true]{background:var(--g);color:#1d1606;font-weight:700}
+button{transition:transform .15s}button:active{transform:scale(.95)}.link{background:none;border:0;text-decoration:underline}
+#msg{min-height:24px;margin-top:10px;color:var(--g)}
 </style>
 </head>
 <body>
+<div id="splash" hidden><span>💌</span><b></b></div>
 <main id="app"></main>
 <script>
 const $=document.getElementById('app');
@@ -35,29 +46,75 @@ const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const nice=d=>{const [y,m,day]=d.split('-');return day+'.'+m+'.'+y};
 
-function editor(){
- document.documentElement.dataset.theme='';
- let old={};try{old=JSON.parse(localStorage.getItem('hraver_draft'))||{}}catch(e){}
- const f={};
- const field=(key,label,el)=>{f[key]=el;if(old[key])el.value=old[key];return h('label',{},label,el)};
- const select=list=>h('select',{},...list.map(([v,t])=>new Option(t,v)));
- const link=h('div'),collect=()=>Object.fromEntries(Object.entries(f).map(([k,e])=>[k,e.value.trim()]));
- $.replaceChildren(h('h1',{textContent:'💌 Ստեղծիր հրավեր'}),
-  field('type','Ինչ առիթ է',select(Object.entries(TYPES).map(([k,v])=>[k,v[0]+' '+v[1]]))),
-  field('who','Անունները',h('input',{placeholder:'Արամ և Անի',maxLength:60})),
-  field('date','Օրը',h('input',{type:'date'})),field('time','Ժամը',h('input',{type:'time'})),
-  field('place','Վայրը',h('input',{placeholder:'Ռեստորանի անունը, քաղաքը',maxLength:100})),
-  field('note','Ձեր խոսքը (ըստ ցանկության)',h('textarea',{maxLength:200})),
-  field('phone','Ձեր հեռախոսահամարը՝ պատասխանների համար',h('input',{type:'tel',placeholder:'+374 …',maxLength:20})),
-  field('theme','Ձևավորում',select([['green','Կանաչ և ոսկե'],['rose','Վարդագույն'],['night','Գիշերային']])),
-  h('button',{className:'main',textContent:'✨ Ստեղծել հրավերը',onclick:()=>{const d=collect();
-   if(!d.who||!d.date||!d.time||!d.place){link.textContent='Լրացրեք անունները, օրը, ժամը և վայրը';return}
-   try{localStorage.setItem('hraver_draft',JSON.stringify(d))}catch(e){}
-   const url=location.origin+location.pathname+'#i='+enc(d),status=h('p');
-   link.replaceChildren(h('a',{className:'btn',href:url,textContent:'👀 Տեսնել հրավերը'}),
-    h('button',{className:'main',textContent:'📤 Ուղարկել հյուրերին',onclick:()=>{if(navigator.share)navigator.share({title:TYPES[d.type][1],url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>status.textContent='Հղումը պատճենվեց')}}),status);
-   link.scrollIntoView({behavior:'smooth'})}}),link);
-}
+const FB={apiKey:'AIzaSyBMU1z7sf3wNOFHhsTQJZ6qINBRTKIgQxw',authDomain:'gallary-67c66.firebaseapp.com',projectId:'gallary-67c66',appId:'1:677420411586:web:ac8ae4256f70559a21695b'};
+let cloud,account=null,mode='up',step=0,data={};
+try{account=localStorage.getItem('hraver_user');data=JSON.parse(localStorage.getItem('hraver_draft'))||{}}catch(e){}
+const keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+// a named app keeps this sign-in separate from the Gallary app on the same site
+async function connect(){if(cloud)return cloud;const base='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+ const [A,U]=await Promise.all([import(base+'app.js'),import(base+'auth.js')]);
+ return cloud={U,auth:U.getAuth(A.initializeApp(FB,'hraver'))}}
+const ERRORS={'auth/email-already-in-use':'Այս էլ. փոստով հաշիվ արդեն կա, սեղմեք «Մուտք»','auth/invalid-credential':'Սխալ էլ. փոստ կամ գաղտնաբառ','auth/invalid-email':'Գրեք ճիշտ էլ. փոստ','auth/network-request-failed':'Ինտերնետ կապ չկա','auth/too-many-requests':'Շատ փորձեր եղան, մի փոքր սպասեք'};
+
+function login(){
+ const up=mode==='up',msg=h('div',{id:'msg'});
+ const email=h('input',{type:'email',placeholder:'Էլ. փոստ',autocomplete:'username',autocapitalize:'none'});
+ const secret=(ph,auto)=>h('input',{type:'password',placeholder:ph,autocomplete:auto,maxLength:64});
+ const pass=secret('Գաղտնաբառ',up?'new-password':'current-password'),again=secret('Կրկնեք գաղտնաբառը','new-password');
+ let busy=false;
+ const send=async()=>{if(busy)return;const m=email.value.trim().toLowerCase(),p=pass.value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m))return msg.textContent='Գրեք ճիշտ էլ. փոստ';
+  if(up&&(p.length<8||!/\p{L}/u.test(p)||!/\d/.test(p)))return msg.textContent='Գաղտնաբառը՝ առնվազն 8 նիշ, տառեր և թվեր';
+  if(up&&p!==again.value)return msg.textContent='Գաղտնաբառերը չեն համընկնում';
+  busy=true;msg.textContent='Սպասեք…';
+  try{const {U,auth}=await connect();await (up?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,m,p);
+   account=m;keep('hraver_user',m);step=0;editor()}
+  catch(e){msg.textContent=ERRORS[e?.code]||'Չհաջողվեց, փորձեք նորից'}finally{busy=false}};
+ const tab=(v,t)=>h('button',{className:mode===v?'main':'',textContent:t,onclick:()=>{mode=v;login()}});
+ $.replaceChildren(h('div',{className:'step'},h('div',{className:'big',textContent:'💌'}),h('h1',{textContent:up?'Գրանցում':'Մուտք'}),
+  tab('up','📝 Գրանցում'),tab('in','🔑 Մուտք'),email,pass,up?again:null,h('button',{className:'main',textContent:up?'Գրանցվել':'Մուտք գործել',onclick:send}),
+  up?null:h('button',{className:'link',textContent:'Մոռացե՞լ եք գաղտնաբառը',onclick:async()=>{const m=email.value.trim();if(!m)return msg.textContent='Նախ գրեք ձեր էլ. փոստը';
+   try{const {U,auth}=await connect();await U.sendPasswordResetEmail(auth,m);msg.textContent='Նամակն ուղարկված է, ստուգեք փոստը'}catch(e){msg.textContent=ERRORS[e?.code]||'Չհաջողվեց, փորձեք նորից'}}}),msg))}
+
+const WHO={wedding:['Ովքե՞ր են ամուսնանում','Արամ և Անի'],birthday:['Ո՞ւմ ծնունդն է','Մարիի 5-ամյակը'],christening:['Ո՞ւմ կնունքն է','Փոքրիկ Դավիթ']};
+const STEPS=[
+ {key:'type',q:'Ի՞նչ առիթ է',options:()=>Object.entries(TYPES).map(([k,v])=>[k,v[0]+' '+v[1].replace(' հրավեր','')])},
+ {key:'who',icon:'✍️',q:()=>WHO[data.type][0],ph:()=>WHO[data.type][1],max:60},
+ {key:'date',icon:'📅',q:()=>'Ո՞ր օրն է',kind:'date'},
+ {key:'time',icon:'🕔',q:()=>'Ժամը քանիսի՞ն',kind:'time'},
+ {key:'place',icon:'📍',q:()=>'Որտե՞ղ է լինելու',ph:()=>'Ռեստորանի անունը, քաղաքը',max:100},
+ {key:'note',icon:'💬',q:()=>'Ի՞նչ եք ուզում ասել հյուրերին',ph:()=>TYPES[data.type][2],max:200,optional:true},
+ {key:'phone',icon:'📞',q:()=>'Ձեր հեռախոսահամարը',ph:()=>'+374 …',kind:'tel',max:20,optional:true},
+ {key:'theme',q:'Ընտրեք ձևավորումը',options:()=>[['green','🌿 Կանաչ և ոսկե'],['rose','🌸 Վարդագույն'],['night','🌙 Գիշերային']]}];
+
+function editor(back){
+ document.documentElement.dataset.theme=data.theme||'';
+ const go=n=>{keep('hraver_draft',JSON.stringify(data));const prev=step;step=n;editor(n<prev)};
+ const done=step>=STEPS.length,s=STEPS[step],fill=h('i');fill.style.width=step/STEPS.length*100+'%';
+ const box=h('div',{className:'step'+(back?' back':'')}),msg=h('div',{id:'msg'});
+ if(done)finish(box,msg);
+ else if(s.options){box.append(h('h2',{className:'q',textContent:typeof s.q==='string'?s.q:s.q()}));
+  s.options().forEach(([v,t],i)=>{const b=h('button',{className:'pick',textContent:t,onclick:()=>{data[s.key]=v;if(s.key==='theme')document.documentElement.dataset.theme=v;b.setAttribute('aria-pressed',true);setTimeout(()=>{if(STEPS[step]===s)go(step+1)},300)}});
+   b.setAttribute('aria-pressed',data[s.key]===v);b.style.animationDelay=i*90+'ms';box.append(b)})}
+ else{const input=h(s.key==='note'?'textarea':'input',{value:data[s.key]||''});
+  if(s.kind)input.type=s.kind;if(s.ph)input.placeholder=s.ph();if(s.max)input.maxLength=s.max;
+  const next=()=>{const v=input.value.trim();if(!v&&!s.optional)return msg.textContent='Լրացրեք, որ անցնենք առաջ';data[s.key]=v;go(step+1)};
+  input.onkeydown=e=>{if(e.key==='Enter'&&s.key!=='note'){e.preventDefault();next()}};
+  box.append(h('div',{className:'big',textContent:s.icon}),h('h2',{className:'q',textContent:s.q()}),input,msg,h('button',{className:'main',textContent:'Առաջ →',onclick:next}),
+   s.optional?h('button',{className:'link',textContent:'Բաց թողնել',onclick:()=>{data[s.key]='';go(step+1)}}):'')}
+ $.replaceChildren(h('div',{className:'bar'},fill),box,
+  step?h('button',{className:'link',textContent:'← Հետ',onclick:()=>go(step-1)}):h('button',{className:'link',textContent:'Դուրս գալ',onclick:async()=>{account=null;keep('hraver_user',null);keep('hraver_draft',null);data={};mode='in';login();try{const {U,auth}=await connect();await U.signOut(auth)}catch(e){}}}))}
+
+function finish(box,msg){
+ const url=location.origin+location.pathname+'#i='+enc(data);
+ box.append(h('div',{className:'big',textContent:'🎉'}),h('h2',{className:'q',textContent:'Ձեր հրավերը պատրաստ է'}),
+  h('a',{className:'btn',href:url,textContent:'👀 Տեսնել հրավերը'}),
+  h('button',{className:'main',textContent:'📤 Ուղարկել հյուրերին',onclick:()=>{if(navigator.share)navigator.share({title:TYPES[data.type][1],url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>msg.textContent='Հղումը պատճենվեց')}}),
+  h('button',{textContent:'➕ Նոր հրավեր',onclick:()=>{data={};keep('hraver_draft',null);step=0;editor(true)}}),msg)}
+
+let splashed=false;
+function splash(){if(splashed)return;splashed=true;const el=document.getElementById('splash');el.hidden=false;
+ el.querySelector('b').append(...[...'Հրավեր'].map((c,i)=>{const e=h('i',{textContent:c});e.style.animationDelay=.3+i*.14+'s';return e}));setTimeout(()=>el.remove(),3000)}
 
 function calendar(d){
  const stamp=d.date.replace(/-/g,'')+'T'+d.time.replace(':','')+'00';
@@ -90,7 +147,7 @@ function invite(d){
 function route(){
  document.querySelectorAll('.petal').forEach(e=>e.remove());scrollTo(0,0);
  if(location.hash.startsWith('#i=')){try{const d=dec(location.hash.slice(3));if(d.who&&/^\d{4}-\d\d-\d\d$/.test(d.date)&&/^\d\d:\d\d/.test(d.time)&&typeof d.place==='string')return invite(d)}catch(e){}}
- editor()}
+ splash();account?editor():login()}
 addEventListener('hashchange',route);route();
 </script>
 </body>
