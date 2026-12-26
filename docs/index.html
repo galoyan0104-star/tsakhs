@@ -46,7 +46,10 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 #splash,#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;z-index:9;padding:24px}
 #splash{z-index:10;animation:bye .5s 1.6s forwards}#splash b{font-size:48px;letter-spacing:2px;animation:pop .9s both}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes bye{to{opacity:0;visibility:hidden}}
-#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}#lock button{margin-top:12px;min-width:240px;color:var(--ink)}
+#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}.dots{font-size:30px;letter-spacing:12px;margin-bottom:8px}#lock h1{text-align:center}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin:8px 0}
+.keys button{width:76px;height:76px;border-radius:50%;font-size:28px;border:0;background:#fff3;color:#fff;touch-action:manipulation}
+#lock .link{background:none;border:0;color:#fff;margin-top:8px}#lock{overflow:auto;justify-content:safe center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#splash{display:none}}
 </style>
 </head>
@@ -101,15 +104,15 @@ function form(old){
   if(isDebt({type})&&!note.value.trim())return toast('Գրեք անունը');
   if(old?.paid&&a<old.paid)return toast('Գումարը փոքր է արդեն վճարվածից');
   const data={type,cat,amount:a,note:note.value.trim()||cat,due:due.value,phone:phone.value.trim()};
-  if(old)Object.assign(old,data);else items.push({...data,id:Date.now(),date:new Date().toLocaleDateString('hy-AM')});
-  save();close();draw();toast('Պահպանվեց ✓')},'main');
+  auth(()=>{if(old)Object.assign(old,data);else items.push({...data,id:Date.now(),date:new Date().toLocaleDateString('hy-AM')});
+  save();close();draw();toast('Պահպանվեց ✓')})},'main');
  sheet(h('h1',{textContent:old?'Խմբագրել':'Նոր գրառում'}),chips(Object.entries(NAMES),type,v=>{type=v;showExtra()}),amount,quick,note,extra,chips(CATS.map(c=>[c,c]),cat,v=>cat=v),ok);
 }
 function payForm(x){
  const amount=h('input',{type:'number',inputMode:'decimal',placeholder:'Որքա՞ն վճարվեց (֏)'});
  sheet(h('h1',{textContent:'Մասնակի վճարում'}),text(x.note+'․ մնացել է '+money(left(x)),'mute'),amount,btn('Պահպանել',()=>{const a=+amount.value;
   if(!(a>0)||a>left(x))return toast('Գրեք 1-ից '+money(left(x)));
-  x.paid=(x.paid||0)+a;(x.payments??=[]).push({a,d:today()});if(x.paid>=x.amount)x.done=true;save();close();draw();toast('Պահպանվեց ✓')},'main'))}
+  auth(()=>{x.paid=(x.paid||0)+a;(x.payments??=[]).push({a,d:today()});if(x.paid>=x.amount)x.done=true;save();close();draw();toast('Պահպանվեց ✓')})},'main'))}
 function smsForm(x){
  const body=h('textarea',{value:'Բարև '+x.note+'։ Հիշեցնում եմ '+money(left(x))+' պարտքի մասին'+(x.due?' (ժամկետը՝ '+x.due+')':'')+'։ Շնորհակալություն։'});
  const link=h('a',{className:'main sms',textContent:'💬 Բացել SMS-ը'}),set=()=>link.href='sms:'+(x.phone||'').replace(/[^+\d]/g,'')+'&body='+encodeURIComponent(body.value);
@@ -127,9 +130,9 @@ function row(x,i){
  if(isDebt(x)){
   acts.append(btn('👤 Պատմություն',()=>person(x.note)));
   if(!x.done){acts.append(btn('➗ Մասնակի',()=>payForm(x)));if(x.type==='owed')acts.append(btn('💬 Հիշեցնել',()=>smsForm(x)))}
-  acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>{x.done=!x.done;if(!x.done&&x.paid>=x.amount){x.paid=0;x.payments=[]}redraw()}));
+  acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>auth(()=>{x.done=!x.done;if(!x.done&&x.paid>=x.amount){x.paid=0;x.payments=[]}redraw()})));
  }
- acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})}));
+ acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>auth(()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})})));
  const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),
   x.paid&&!x.done?text('Վճարված՝ '+money(x.paid)+' · մնացել է '+money(left(x)),'mute'):null,
   isDebt(x)&&x.due?text((late(x)?'⚠️ Ուշացած է · ':'Ժամկետ՝ ')+x.due,late(x)?'warn':'mute'):null,acts);
@@ -166,40 +169,49 @@ function restore(){
  const ok=btn('Վերականգնել',()=>{let d;try{d=JSON.parse(area.value)}catch(e){}
   if(d?.app!=='tsakhs'||!Array.isArray(d.items)||!d.items.every(x=>x&&NAMES[x.type]&&x.amount>0&&isFinite(x.amount)&&typeof x.note==='string'))return toast('Սա ճիշտ պատճեն չէ');
   if(!sure){sure=true;ok.textContent='Հաստատել․ ներկա տվյալները կփոխարինվեն';return}
-  items=d.items;budget=+d.budget||0;save();store('hv_budget',budget);close();draw();toast('Վերականգնվեց ✓')},'main');
+  auth(()=>{items=d.items;budget=+d.budget||0;save();store('hv_budget',budget);close();draw();toast('Վերականգնվեց ✓')})},'main');
  sheet(h('h1',{textContent:'Վերականգնում'}),file,area,ok)}
 function budgetForm(){
  const v=h('input',{type:'number',inputMode:'decimal',placeholder:'Ամսական սահման (֏), 0՝ անջատել',value:budget||''});
  sheet(h('h1',{textContent:'Ամսական բյուջե'}),v,btn('Պահպանել',()=>{budget=Math.max(0,+v.value||0);store('hv_budget',budget);close();draw()},'main'))}
 const hash=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tsakhs:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const pinInput=ph=>h('input',{type:'password',inputMode:'numeric',maxLength:4,placeholder:ph,autocomplete:'off'});
-function pinForm(){
- const v=pinInput(pin?'Ներկա PIN':'Նոր PIN (4 թիվ)');
- sheet(h('h1',{textContent:pin?'Անջատել PIN-ը':'Դնել PIN'}),v,btn(pin?'Անջատել':'Պահպանել',async()=>{
-  if(!/^\d{4}$/.test(v.value))return toast('Գրեք 4 թիվ');
-  if(pin){if(await hash(v.value)!==pin)return toast('Սխալ PIN');pin=null;face=null;store('hv_face',null)}else pin=await hash(v.value);
-  store('hv_pin',pin);close();draw();toast('Պահպանվեց ✓')},'main'))}
-let face=load('hv_face',null);
+let face=load('hv_face',null),gateId=0,faceBusy=false;
 const rand=()=>crypto.getRandomValues(new Uint8Array(32));
 async function faceToggle(){
- if(face){face=null;store('hv_face',null);draw();return toast('Face ID-ն անջատված է')}
+ if(face){return auth(()=>{face=null;store('hv_face',null);draw();toast('Face ID-ն անջատված է')})}
  if(!pin)return toast('Նախ դրեք PIN կոդ');
  try{const c=await navigator.credentials.create({publicKey:{challenge:rand(),rp:{name:'Gallary'},user:{id:rand(),name:user.name,displayName:user.name},
   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
   face=[...new Uint8Array(c.rawId)];store('hv_face',face);draw();toast('Face ID-ն միացված է ✓')}catch(e){toast('Face ID-ն չհաջողվեց միացնել')}}
-let faceBusy=false;
-async function faceUnlock(auto){
- if(faceBusy||!face||$('lock').hidden)return;faceBusy=true;
- try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:new Uint8Array(face)}],userVerification:'required',timeout:60000}});
-  $('lock').hidden=true;$('lock').replaceChildren()}catch(e){if(auto!==true)toast('Չհաջողվեց, գրեք PIN-ը')}finally{faceBusy=false}}
-function lock(){
- if(!pin)return;close();const box=$('lock'),v=pinInput('PIN');let sure=false;
- v.oninput=async()=>{if(v.value.length<4)return;if(await hash(v.value)===pin){box.hidden=true;box.replaceChildren()}else{v.value='';toast('Սխալ PIN')}};
- const forgot=btn('Մոռացե՞լ եք PIN-ը',()=>{if(!sure){sure=true;forgot.textContent='Ջնջել ԲՈԼՈՐ տվյալները';return}
-  items=[];save();pin=null;store('hv_pin',null);face=null;store('hv_face',null);box.hidden=true;box.replaceChildren();draw()});
- box.replaceChildren(...[h('h1',{textContent:'🔒 Gallary'}),face?btn('🙂 Բացել Face ID-ով',faceUnlock):null,v,forgot].filter(Boolean));box.hidden=false;
- box.onclick=e=>{if(e.target===box||e.target.tagName==='H1')faceUnlock()};
- if(face)setTimeout(()=>faceUnlock(true),$('splash')?1700:200)}
+function closeGate(){gateId++;const box=$('lock');box.hidden=true;box.replaceChildren()}
+// One screen for unlocking, confirming an action and choosing a PIN
+function gate({title,onOk,onCode,cancel,forgot,useFace}){
+ const id=++gateId,box=$('lock');let code='',sure=false;
+ const dots=h('div',{className:'dots',textContent:'○○○○'});
+ const ok=()=>{if(id!==gateId)return;closeGate();onOk?.()};
+ const tryFace=async auto=>{if(faceBusy||!useFace||!face||id!==gateId)return;faceBusy=true;
+  try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:new Uint8Array(face)}],userVerification:'required',timeout:60000}});ok()}
+  catch(e){if(!auto&&id===gateId)toast('Չհաջողվեց, գրեք PIN-ը')}finally{faceBusy=false}};
+ const press=async k=>{
+  if(k==='⌫')code=code.slice(0,-1);else if(code.length<4)code+=k;
+  dots.textContent='●'.repeat(code.length)+'○'.repeat(4-code.length);
+  if(code.length<4)return;const v=code;code='';
+  if(onCode){closeGate();return onCode(v)}
+  const good=await hash(v)===pin;if(id!==gateId)return;
+  if(good)return ok();dots.textContent='○○○○';toast('Սխալ PIN')};
+ const keys=h('div',{className:'keys'},...['1','2','3','4','5','6','7','8','9',useFace&&face?'🙂':'','0','⌫'].map(k=>{
+  const b=btn(k,()=>k==='🙂'?tryFace():press(k));if(!k)b.style.visibility='hidden';if(k==='🙂')b.ariaLabel='Face ID';if(k==='⌫')b.ariaLabel='Ջնջել';return b}));
+ const lost=forgot?btn('Մոռացե՞լ եք PIN-ը',()=>{if(!sure){sure=true;lost.textContent='Ջնջել ԲՈԼՈՐ տվյալները';return}
+  items=[];save();pin=face=null;store('hv_pin',null);store('hv_face',null);closeGate();draw()},'link'):null;
+ box.replaceChildren(...[h('h1',{textContent:title}),dots,keys,cancel?btn('Չեղարկել',closeGate,'link'):null,lost].filter(Boolean));
+ box.hidden=false;
+ if(useFace&&face){if($('splash'))setTimeout(()=>tryFace(true),1700);else tryFace(true)}}
+function auth(action){if(!pin)return action();gate({title:'Հաստատեք գործարքը',onOk:action,cancel:true,useFace:true})}
+function lock(){if(!pin)return;close();gate({title:'🔒 Gallary',forgot:true,useFace:true})}
+function pinForm(){
+ if(pin)return gate({title:'Գրեք PIN-ը՝ անջատելու համար',cancel:true,onOk:()=>{pin=face=null;store('hv_pin',null);store('hv_face',null);draw();toast('PIN-ն անջատված է')}});
+ gate({title:'Նոր PIN (4 թիվ)',cancel:true,onCode:first=>gate({title:'Կրկնեք PIN-ը',cancel:true,onCode:async second=>{
+  if(first!==second)return toast('PIN-երը չեն համընկնում');pin=await hash(second);store('hv_pin',pin);draw();toast('PIN-ը պահպանվեց ✓')}})})}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
   card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
