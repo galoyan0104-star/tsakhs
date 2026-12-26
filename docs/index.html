@@ -56,14 +56,15 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 :root[data-theme=gold]{--acc:#a8780c;--acc2:#5f430a}
 :root[data-theme=purple]{--acc:#7a4fd0;--acc2:#3b2a80}
 :root[data-theme=blue]{--acc:#1f6fd6;--acc2:#0b3a7a}
-#splash{background:radial-gradient(circle at 50% 45%,#2b2410,#0b0a07 70%)}
-#splash b{background:linear-gradient(100deg,#9c7420 20%,#fff3b8 40%,#d4a93a 55%,#9c7420 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .9s both,shine 1.6s .2s linear both}
+#splash,#welcome{background:radial-gradient(circle at 50% 45%,#0f7a57,#063b2b 75%)}
+#splash b{background:linear-gradient(100deg,#e0b64a 20%,#fff6c4 40%,#f2cc5c 55%,#e0b64a 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .9s both,shine 1.6s .2s linear both}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 .fx{position:fixed;top:-30px;z-index:13;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .pig{font-size:52px;text-align:center}.pig.bump{animation:bump .6s}@keyframes bump{40%{transform:scale(1.35) rotate(-8deg)}}
 .tank{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.tank div{height:100%;background:linear-gradient(90deg,#d4a93a,#ffe38a);transition:width 1s}
 .medal{display:flex;gap:12px;align-items:center;margin:8px 0}.medal i{font-size:32px;font-style:normal}.medal.off{opacity:.35;filter:grayscale(1)}
+#welcome b,#welcome span{color:#f7d774}
 </style>
 </head>
 <body>
