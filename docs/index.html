@@ -35,15 +35,24 @@ nav button{flex:1;max-width:96px;border:0;font-size:12px;padding:6px 2px}nav b{d
 #veil{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;max-height:90vh;overflow:auto;margin:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:.3s cubic-bezier(.2,.8,.2,1);z-index:4}
 .open #veil{opacity:1;pointer-events:auto}.open #sheet{transform:none;visibility:visible}
-#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;animation:up .25s;z-index:5}
+#toast{z-index:11!important;position:fixed;left:16px;right:16px;bottom:96px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;animation:up .25s;z-index:5}
 #toast.on{display:flex}#toast button{background:none;color:inherit;border:0;font-weight:700}
 .bar{height:10px;border-radius:5px;background:var(--acc);margin:4px 0 12px;animation:grow .7s both;transform-origin:left}
 @keyframes grow{from{transform:scaleX(0)}}
-textarea{width:100%;height:120px;margin-top:8px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+textarea{width:100%;height:120px;margin-top:8px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+input[type=date],input[type=file]{min-height:46px}
+.late{border-color:var(--bad);border-width:2px}.warn{color:var(--bad);font-weight:700}
+a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:11px}
+#splash,#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;z-index:9;padding:24px}
+#splash{z-index:10;animation:bye .5s 1.6s forwards}#splash b{font-size:48px;letter-spacing:2px;animation:pop .9s both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes bye{to{opacity:0;visibility:hidden}}
+#lock[hidden]{display:none}#lock input{max-width:240px;text-align:center;font-size:24px;color:var(--ink)}#lock button{margin-top:12px;min-width:240px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#splash{display:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><b>Gallary</b><span>Ծախս ու Պարտք</span></div>
+<div id="lock" hidden></div>
 <main><div id="view"></div></main>
 <button id="fab" aria-label="Ավելացնել">+</button>
 <nav id="nav"></nav>
@@ -66,7 +75,14 @@ const btn=(text,onclick,cls='')=>h('button',{type:'button',textContent:text,oncl
 const card=(...k)=>h('section',{className:'card'},...k);
 const text=(t,c='')=>h('div',{textContent:t,className:c});
 function chips(list,current,pick){const box=h('div',{className:'chips'});list.forEach(([v,t])=>{const b=btn(t,()=>{[...box.children].forEach(c=>c.setAttribute('aria-pressed',c===b));pick(v)});b.setAttribute('aria-pressed',v===current);box.append(b)});return box}
-const sum=(t,list=items)=>list.filter(x=>x.type===t&&!x.done).reduce((a,x)=>a+x.amount,0);
+const left=x=>x.done?0:x.amount-(x.paid||0);
+const sum=(t,list=items)=>list.filter(x=>x.type===t).reduce((a,x)=>a+left(x),0);
+const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const late=x=>isDebt(x)&&left(x)>0&&!!x.due&&x.due<today();
+let budget=load('hv_budget',0),pin=load('hv_pin',null);
+const monthSpent=()=>items.filter(x=>x.type==='out'&&new Date(x.id).toDateString().slice(4,7)+new Date(x.id).getFullYear()===new Date().toDateString().slice(4,7)+new Date().getFullYear()).reduce((a,x)=>a+x.amount,0);
+function budgetCard(){if(!budget)return null;const v=monthSpent(),p=v/budget,bar=h('div',{className:'bar'});bar.style.width=Math.min(100,p*100)+'%';if(p>=.8)bar.style.background='var(--bad)';
+ return card(h('div',{className:'row'},h('span',{textContent:'Ամսվա բյուջե'}),h('b',{textContent:money(v)+' / '+money(budget)})),bar,p>=1?text('⚠️ Բյուջեն գերազանցված է','warn'):p>=.8?text('⚠️ Մոտենում եք սահմանին','warn'):null)}
 function hero(label,value,left,right){const big=text('','big'),t0=performance.now();
  const step=t=>{const p=Math.min(1,(t-t0)/600);big.textContent=money(value*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)};
  big.textContent=money(value);requestAnimationFrame(step);
@@ -78,20 +94,46 @@ function form(old){
  let type=old?.type??(page==='debts'?'owed':'out'),cat=old?.cat??'Այլ';
  const amount=h('input',{type:'number',inputMode:'decimal',placeholder:'Գումար (֏)',value:old?.amount??''});
  const note=h('input',{maxLength:60,placeholder:'Նշում կամ անուն',value:old?.note??''});
+ const due=h('input',{type:'date',value:old?.due??''}),phone=h('input',{type:'tel',placeholder:'Հեռախոս (SMS-ի համար)',maxLength:20,value:old?.phone??''});
+ const extra=h('div',{},text('Վերադարձի ժամկետ','mute'),due,phone),showExtra=()=>extra.hidden=!isDebt({type});showExtra();
  const quick=h('div',{className:'chips'},...[500,1000,5000,10000].map(n=>btn('+'+n,()=>amount.value=(+amount.value||0)+n)));
  const ok=btn('Պահպանել',()=>{const a=+amount.value;if(!(a>0))return toast('Գրեք գումարը');
-  const data={type,cat,amount:a,note:note.value.trim()||cat};
+  if(isDebt({type})&&!note.value.trim())return toast('Գրեք անունը');
+  if(old?.paid&&a<old.paid)return toast('Գումարը փոքր է արդեն վճարվածից');
+  const data={type,cat,amount:a,note:note.value.trim()||cat,due:due.value,phone:phone.value.trim()};
   if(old)Object.assign(old,data);else items.push({...data,id:Date.now(),date:new Date().toLocaleDateString('hy-AM')});
   save();close();draw();toast('Պահպանվեց ✓')},'main');
- sheet(h('h1',{textContent:old?'Խմբագրել':'Նոր գրառում'}),chips(Object.entries(NAMES),type,v=>type=v),amount,quick,note,chips(CATS.map(c=>[c,c]),cat,v=>cat=v),ok);
+ sheet(h('h1',{textContent:old?'Խմբագրել':'Նոր գրառում'}),chips(Object.entries(NAMES),type,v=>{type=v;showExtra()}),amount,quick,note,extra,chips(CATS.map(c=>[c,c]),cat,v=>cat=v),ok);
 }
+function payForm(x){
+ const amount=h('input',{type:'number',inputMode:'decimal',placeholder:'Որքա՞ն վճարվեց (֏)'});
+ sheet(h('h1',{textContent:'Մասնակի վճարում'}),text(x.note+'․ մնացել է '+money(left(x)),'mute'),amount,btn('Պահպանել',()=>{const a=+amount.value;
+  if(!(a>0)||a>left(x))return toast('Գրեք 1-ից '+money(left(x)));
+  x.paid=(x.paid||0)+a;(x.payments??=[]).push({a,d:today()});if(x.paid>=x.amount)x.done=true;save();close();draw();toast('Պահպանվեց ✓')},'main'))}
+function smsForm(x){
+ const body=h('textarea',{value:'Բարև '+x.note+'։ Հիշեցնում եմ '+money(left(x))+' պարտքի մասին'+(x.due?' (ժամկետը՝ '+x.due+')':'')+'։ Շնորհակալություն։'});
+ const link=h('a',{className:'main sms',textContent:'💬 Բացել SMS-ը'}),set=()=>link.href='sms:'+(x.phone||'').replace(/[^+\d]/g,'')+'&body='+encodeURIComponent(body.value);
+ body.oninput=set;set();
+ sheet(h('h1',{textContent:'Հիշեցում'}),body,link,btn('📋 Պատճենել',()=>navigator.clipboard?.writeText(body.value).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով')),'main'))}
+function person(name){
+ const list=items.filter(x=>isDebt(x)&&x.note.trim().toLowerCase()===name.trim().toLowerCase()).reverse();
+ sheet(h('h1',{textContent:name}),text('Ձեզ պարտք է՝ '+money(sum('owed',list))),text('Դուք պարտք եք՝ '+money(sum('owe',list))),
+  ...list.map(x=>card(h('div',{className:'row'},h('span',{textContent:NAMES[x.type]+' · '+x.date}),h('b',{textContent:money(x.amount)})),
+   ...(x.payments??[]).map(p=>text('Վճարվեց '+money(p.a)+' · '+p.d,'mute')),text(left(x)?'Մնացել է '+money(left(x)):'Փակված է','mute'))))}
 function row(x,i){
  const good=x.type==='in'||x.type==='owed',d=x.done?' done':'';
  const acts=h('div',{className:'chips'});
- if(isDebt(x))acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>{x.done=!x.done;save();draw()}));
- acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>{const at=items.indexOf(x);items.splice(at,1);save();draw();toast('Ջնջվեց',()=>{items.splice(at,0,x);save();draw()})}));
- const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),acts);
- el.classList.add('item');el.style.animationDelay=Math.min(i,8)*40+'ms';return el}
+ const redraw=()=>{save();draw()};
+ if(isDebt(x)){
+  acts.append(btn('👤 Պատմություն',()=>person(x.note)));
+  if(!x.done){acts.append(btn('➗ Մասնակի',()=>payForm(x)));if(x.type==='owed')acts.append(btn('💬 Հիշեցնել',()=>smsForm(x)))}
+  acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>{x.done=!x.done;if(!x.done&&x.paid>=x.amount){x.paid=0;x.payments=[]}redraw()}));
+ }
+ acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})}));
+ const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),
+  x.paid&&!x.done?text('Վճարված՝ '+money(x.paid)+' · մնացել է '+money(left(x)),'mute'):null,
+  isDebt(x)&&x.due?text((late(x)?'⚠️ Ուշացած է · ':'Ժամկետ՝ ')+x.due,late(x)?'warn':'mute'):null,acts);
+ el.classList.add('item');if(late(x))el.classList.add('late');el.style.animationDelay=Math.min(i,8)*40+'ms';return el}
 function listPage(debts){
  const mine=items.filter(x=>isDebt(x)===debts),list=h('div');
  const fill=()=>{const found=mine.filter(x=>(filter==='all'||x.type===filter)&&x.note.toLowerCase().includes(query.toLowerCase())).reverse();
@@ -100,7 +142,7 @@ function listPage(debts){
  const tabs=chips([['all','Բոլորը'],...(debts?['owed','owe']:['in','out']).map(t=>[t,NAMES[t]])],filter,v=>{filter=v;fill()});
  fill();
  const a=sum(debts?'owed':'in'),b=sum(debts?'owe':'out');
- return [hero(debts?'Պարտքերի հաշվեկշիռ':'Մնացորդ',a-b,(debts?'Ինձ՝ ':'Եկամուտ՝ ')+money(a),(debts?'Ես՝ ':'Ծախս՝ ')+money(b)),search,tabs,h('br'),list]}
+ return [hero(debts?'Պարտքերի հաշվեկշիռ':'Մնացորդ',a-b,(debts?'Ինձ՝ ':'Եկամուտ՝ ')+money(a),(debts?'Ես՝ ':'Ծախս՝ ')+money(b)),debts?null:budgetCard(),search,tabs,h('br'),list]}
 function stats(){
  const out=items.filter(x=>x.type==='out'),total=sum('out');
  const bars=CATS.map(c=>[c,sum('out',out.filter(x=>(x.cat??'Այլ')===c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -111,9 +153,43 @@ function exportData(){
  const csv=['Տեսակ,Գումար,Նշում,Ամսաթիվ',...items.map(x=>[NAMES[x.type],x.amount,'"'+x.note.replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',x.date].join(','))].join('\n');
  const area=h('textarea',{value:csv,readOnly:true});
  sheet(h('h1',{textContent:'Արտահանում'}),area,btn('📋 Պատճենել',()=>{area.select();navigator.clipboard?.writeText(csv).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով'))},'main'))}
+function backup(){
+ const json=JSON.stringify({app:'tsakhs',items,budget});
+ const area=h('textarea',{value:json,readOnly:true});
+ sheet(h('h1',{textContent:'Պահուստային պատճեն'}),text('Պահեք ֆայլը կամ պատճենեք տեքստը Նշումներում։','mute'),area,
+  btn('⬇️ Ներբեռնել ֆայլը',()=>{const a=h('a',{href:URL.createObjectURL(new Blob([json],{type:'application/json'})),download:'gallary-'+today()+'.json'});a.click()},'main'),
+  btn('📋 Պատճենել',()=>{area.select();navigator.clipboard?.writeText(json).then(()=>toast('Պատճենվեց'),()=>toast('Պատճենեք ձեռքով'))},'main'))}
+function restore(){
+ const area=h('textarea',{placeholder:'Տեղադրեք պատճենի տեքստը'});
+ const file=h('input',{type:'file',accept:'.json,application/json',onchange:async()=>{area.value=await file.files[0].text()}});
+ let sure=false;
+ const ok=btn('Վերականգնել',()=>{let d;try{d=JSON.parse(area.value)}catch(e){}
+  if(d?.app!=='tsakhs'||!Array.isArray(d.items)||!d.items.every(x=>x&&NAMES[x.type]&&x.amount>0&&isFinite(x.amount)&&typeof x.note==='string'))return toast('Սա ճիշտ պատճեն չէ');
+  if(!sure){sure=true;ok.textContent='Հաստատել․ ներկա տվյալները կփոխարինվեն';return}
+  items=d.items;budget=+d.budget||0;save();store('hv_budget',budget);close();draw();toast('Վերականգնվեց ✓')},'main');
+ sheet(h('h1',{textContent:'Վերականգնում'}),file,area,ok)}
+function budgetForm(){
+ const v=h('input',{type:'number',inputMode:'decimal',placeholder:'Ամսական սահման (֏), 0՝ անջատել',value:budget||''});
+ sheet(h('h1',{textContent:'Ամսական բյուջե'}),v,btn('Պահպանել',()=>{budget=Math.max(0,+v.value||0);store('hv_budget',budget);close();draw()},'main'))}
+const hash=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tsakhs:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const pinInput=ph=>h('input',{type:'password',inputMode:'numeric',maxLength:4,placeholder:ph,autocomplete:'off'});
+function pinForm(){
+ const v=pinInput(pin?'Ներկա PIN':'Նոր PIN (4 թիվ)');
+ sheet(h('h1',{textContent:pin?'Անջատել PIN-ը':'Դնել PIN'}),v,btn(pin?'Անջատել':'Պահպանել',async()=>{
+  if(!/^\d{4}$/.test(v.value))return toast('Գրեք 4 թիվ');
+  if(pin){if(await hash(v.value)!==pin)return toast('Սխալ PIN');pin=null}else pin=await hash(v.value);
+  store('hv_pin',pin);close();draw();toast('Պահպանվեց ✓')},'main'))}
+function lock(){
+ if(!pin)return;close();const box=$('lock'),v=pinInput('PIN');let sure=false;
+ v.oninput=async()=>{if(v.value.length<4)return;if(await hash(v.value)===pin){box.hidden=true;box.replaceChildren()}else{v.value='';toast('Սխալ PIN')}};
+ const forgot=btn('Մոռացե՞լ եք PIN-ը',()=>{if(!sure){sure=true;forgot.textContent='Ջնջել ԲՈԼՈՐ տվյալները';return}
+  items=[];save();pin=null;store('hv_pin',null);box.hidden=true;box.replaceChildren();draw()});
+ box.replaceChildren(h('h1',{textContent:'🔒 Gallary'}),v,forgot);box.hidden=false}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name}),text(user.contact||'Հյուր','mute')),
-  card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),btn('📤 Արտահանել տվյալները',exportData,'main'),
+  card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
+  btn('💼 Ամսական բյուջե',budgetForm,'main'),btn(pin?'🔓 Անջատել PIN-ը':'🔒 Դնել PIN կոդ',pinForm,'main'),
+  btn('💾 Պահուստային պատճեն',backup,'main'),btn('♻️ Վերականգնել պատճենից',restore,'main'),btn('📤 Արտահանել աղյուսակ',exportData,'main'),
   btn('🚪 Դուրս գալ',()=>{user=null;store('hv_user',null);draw()},'main'))]}
 function register(){
  const name=h('input',{placeholder:'Ձեր անունը',maxLength:40,autocomplete:'name'});
@@ -130,7 +206,8 @@ function draw(){
  if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
 $('fab').onclick=()=>form();$('veil').onclick=close;
-draw();
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>30000)lock()});
+draw();lock();setTimeout(()=>$('splash').remove(),2200);
 </script>
 </body>
 </html>
