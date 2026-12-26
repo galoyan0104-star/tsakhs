@@ -65,6 +65,29 @@ a.sms{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 .tank{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.tank div{height:100%;background:linear-gradient(90deg,#d4a93a,#ffe38a);transition:width 1s}
 .medal{display:flex;gap:12px;align-items:center;margin:8px 0}.medal i{font-size:32px;font-style:normal}.medal.off{opacity:.35;filter:grayscale(1)}
 #welcome b,#welcome span{color:#f7d774}
+/* polish */
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;flex:none}
+nav{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:456px;margin:auto;border:1px solid #ffffff55;border-radius:26px;padding:6px;background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:0 10px 30px #0003}
+nav button{background:transparent;border-radius:20px}nav button .ic{display:block;margin:0 auto 2px}
+#fab{bottom:calc(92px + env(safe-area-inset-bottom));line-height:1}
+.hero.bank{position:relative;overflow:hidden;border:1px solid #f2cc5c88;border-radius:22px;padding:20px;min-height:178px;background:linear-gradient(135deg,var(--acc2),var(--acc) 55%,var(--acc2));box-shadow:0 14px 30px #0004}
+.bank .big{color:#ffe08a;text-shadow:0 1px 8px #0005}
+.bank::after{content:'';position:absolute;top:-60%;left:-60%;width:40%;height:220%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#fff5,transparent);animation:glint 5s ease-in-out infinite}
+@keyframes glint{0%,55%{left:-60%}85%,100%{left:160%}}
+.brand{display:flex;justify-content:space-between;align-items:center;color:#f7d774;font-weight:800;letter-spacing:3px;margin-bottom:12px}
+.chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(135deg,#fbe9a6,#b98d24)}
+.main .ic{margin-right:8px}
+.item{touch-action:pan-y;cursor:pointer;transition:translate .25s,background .25s;-webkit-user-select:none;user-select:none}
+.item.drag{transition:none}.item.kill{background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.item:not(.open)>.chips{display:none}.item.open>.chips{animation:up .25s}
+.head{display:flex;gap:12px;align-items:center}.head .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.ava{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none;color:var(--ink)}
+.donut{width:200px;height:200px;border-radius:50%;margin:8px auto;display:flex;align-items:center;justify-content:center;animation:spin .8s cubic-bezier(.2,.8,.2,1) both}
+.donut span{width:132px;height:132px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800}
+@keyframes spin{from{opacity:0;transform:rotate(-160deg) scale(.6)}}
+.dot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:8px}
+@keyframes fromR{from{opacity:0;transform:translateX(40px)}}@keyframes fromL{from{opacity:0;transform:translateX(-40px)}}
+@media(prefers-reduced-motion:reduce){.bank::after{display:none}}
 </style>
 </head>
 <body>
@@ -100,10 +123,18 @@ let budget=load('hv_budget',0),pin=load('hv_pin',null);
 const monthSpent=()=>items.filter(x=>x.type==='out'&&new Date(x.id).toDateString().slice(4,7)+new Date(x.id).getFullYear()===new Date().toDateString().slice(4,7)+new Date().getFullYear()).reduce((a,x)=>a+x.amount,0);
 function budgetCard(){if(!budget)return null;const v=monthSpent(),p=v/budget,bar=h('div',{className:'bar'});bar.style.width=Math.min(100,p*100)+'%';if(p>=.8)bar.style.background='var(--bad)';
  return card(h('div',{className:'row'},h('span',{textContent:'Ամսվա բյուջե'}),h('b',{textContent:money(v)+' / '+money(budget)})),bar,p>=1?text('⚠️ Բյուջեն գերազանցված է','warn'):p>=.8?text('⚠️ Մոտենում եք սահմանին','warn'):null)}
+const PATHS={home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',debts:'M16 11a3 3 0 100-6 3 3 0 000 6zM8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M15 14c4 0 7 2 7 6',
+ stats:'M4 20V10M10 20V4M16 20v-7M22 20H2',settings:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',sound:'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6',
+ wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h12M16 14h1',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',face:'M4 8V5h3M17 4h3v3M20 17v3h-3M7 20H4v-3M9 9v2M15 9v2M9 15q3 2 6 0',
+ save:'M12 3v12M7 10l5 5 5-5M4 20h16',restore:'M4 12a8 8 0 108-8H7M10 1L7 4l3 3',table:'M4 4h16v16H4zM4 10h16M10 4v16',bell:'M6 17V10a6 6 0 0112 0v7l2 2H4zM10 21h4',share:'M12 15V3M8 7l4-4 4 4M5 12v9h14v-9',
+ write:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',help:'M12 22a10 10 0 100-20 10 10 0 000 20zM9 9a3 3 0 116 0c0 2-3 2-3 4M12 17h.01',out:'M10 4H5v16h5M14 8l4 4-4 4M18 12H9'};
+function icon(name){const t=document.createElement('template');t.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+PATHS[name]+'"/></svg>';return t.content.firstChild}
+const ib=(name,label,fn)=>{const b=btn('',fn,'main');b.replaceChildren(icon(name),label);return b};
+const CAT_LOOK={'Սնունդ':['🍞','#f59e0b'],'Տրանսպորտ':['🚕','#3b82f6'],'Կոմունալ':['💡','#eab308'],'Առողջություն':['💊','#ef4444'],'Խանութ':['🛒','#8b5cf6'],'Աշխատավարձ':['💼','#10b981'],'Այլ':['✨','#64748b']};
 function hero(label,value,left,right){const big=text('','big'),t0=performance.now();
  const step=t=>{const p=Math.min(1,(t-t0)/600);big.textContent=money(value*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)};
  big.textContent=money(value);requestAnimationFrame(step);
- return h('section',{className:'card hero'},text(label,'mute'),big,h('div',{className:'row mute'},h('span',{textContent:left}),h('span',{textContent:right})))}
+ return h('section',{className:'card hero bank'},h('div',{className:'brand'},h('span',{textContent:'GALLARY',translate:false}),h('span',{className:'chip'})),text(label,'mute'),big,h('div',{className:'row mute'},h('span',{textContent:left}),h('span',{textContent:right})))}
 function toast(msg,undo){const t=$('toast');t.replaceChildren(h('span',{textContent:msg}));if(undo)t.append(btn('Հետ բերել',()=>{undo();t.className='row'}));t.className='row on';clearTimeout(toast.id);toast.id=setTimeout(()=>t.className='row',3500)}
 const close=()=>document.body.classList.remove('open');
 function sheet(...k){$('sheet').replaceChildren(...k,btn('Փակել',close,'main'));document.body.classList.add('open')}
@@ -179,15 +210,26 @@ function row(x,i){
   if(!x.done){acts.append(btn('➗ Մասնակի',()=>payForm(x)));if(x.type==='owed')acts.append(btn('💬 Հիշեցնել',()=>smsForm(x)))}
   acts.append(btn(x.done?'↺ Բացել':'✓ Վերադարձված',()=>auth(()=>{x.done=!x.done;if(!x.done&&x.paid>=x.amount){x.paid=0;x.payments=[]}redraw();if(x.done)party()})));
  }
- acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',()=>auth(()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})})));
- const el=card(h('div',{className:'row'},h('strong',{textContent:x.note,className:d,translate:false}),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute'),
+ const remove=()=>auth(()=>{const at=items.indexOf(x);items.splice(at,1);redraw();toast('Ջնջվեց',()=>{items.splice(at,0,x);redraw()})});
+ acts.append(btn('✎ Խմբագրել',()=>form(x)),btn('🗑 Ջնջել',remove));
+ const look=CAT_LOOK[x.cat]??CAT_LOOK['Այլ'];
+ const ava=h('span',{className:'ava',textContent:isDebt(x)?[...x.note][0].toUpperCase():look[0],translate:false});ava.style.background=look[1]+'38';
+ const el=card(h('div',{className:'head'},ava,h('div',{className:'grow'},h('strong',{textContent:x.note,className:d,translate:false}),text([NAMES[x.type],x.cat,x.date].filter(Boolean).join(' · '),'mute')),h('strong',{textContent:(good?'+':'−')+money(x.amount),className:(good?'in':'out')+d})),
   x.paid&&!x.done?text('Վճարված՝ '+money(x.paid)+' · մնացել է '+money(left(x)),'mute'):null,
   isDebt(x)&&x.due?text((late(x)?'⚠️ Ուշացած է · ':'Ժամկետ՝ ')+x.due,late(x)?'warn':'mute'):null,acts);
+ el.tabIndex=0;let sx=null,sy=0,dx=0,moved=false;
+ const toggle=()=>el.classList.toggle('open');
+ const reset=()=>{sx=null;dx=0;el.style.translate='';el.classList.remove('drag','kill')};
+ el.onpointerdown=e=>{moved=false;if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY};
+ el.onpointermove=e=>{if(sx===null)return;const mx=e.clientX-sx;if(!moved&&(Math.abs(mx)<12||Math.abs(mx)<Math.abs(e.clientY-sy)))return;
+  if(!moved){moved=true;el.setPointerCapture(e.pointerId);el.classList.add('drag')}dx=Math.min(0,mx);el.style.translate=dx+'px';el.classList.toggle('kill',dx<-110)};
+ el.onpointerup=()=>{const go=dx<-110;reset();if(go)remove()};el.onpointercancel=reset;
+ el.onclick=e=>{if(!moved&&!e.target.closest('button'))toggle()};el.onkeydown=e=>{if(e.key==='Enter'&&e.target===el)toggle()};
  el.classList.add('item');if(late(x))el.classList.add('late');el.style.animationDelay=Math.min(i,8)*40+'ms';return el}
 function listPage(debts){
  const mine=items.filter(x=>isDebt(x)===debts),list=h('div');
  const fill=()=>{const found=mine.filter(x=>(filter==='all'||x.type===filter)&&x.note.toLowerCase().includes(query.toLowerCase())).reverse();
-  list.replaceChildren(...found.map(row));if(!found.length)list.append(card(text('Դեռ գրառում չկա։ Սեղմեք +','mute')))};
+  list.replaceChildren(...(found.length?[text('Հպեք՝ կոճակների համար, քաշեք ձախ՝ ջնջելու','mute')]:[]),...found.map(row));if(!found.length)list.append(card(text('Դեռ գրառում չկա։ Սեղմեք +','mute')))};
  const search=h('input',{placeholder:'🔍 Որոնել',value:query,oninput:e=>{query=e.target.value;fill()}});
  const tabs=chips([['all','Բոլորը'],...(debts?['owed','owe']:['in','out']).map(t=>[t,NAMES[t]])],filter,v=>{filter=v;fill()});
  fill();
@@ -196,7 +238,10 @@ function listPage(debts){
 function stats(){
  const out=items.filter(x=>x.type==='out'),total=sum('out');
  const bars=CATS.map(c=>[c,sum('out',out.filter(x=>(x.cat??'Այլ')===c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
- const box=card(...bars.flatMap(([c,v])=>{const bar=h('div',{className:'bar'});bar.style.width=v/total*100+'%';return [h('div',{className:'row'},h('span',{textContent:c}),h('b',{textContent:money(v)})),bar]}));
+ let from=0;const parts=bars.map(([c,v])=>{const a=from,b=from+=v/total*100;return (CAT_LOOK[c]??CAT_LOOK['Այլ'])[1]+' '+a+'% '+b+'%'});
+ const donut=h('div',{className:'donut'},h('span',{textContent:money(total)}));donut.style.background='conic-gradient('+parts.join(',')+')';
+ const box=card(...(bars.length?[donut]:[]),...bars.flatMap(([c,v])=>{const color=(CAT_LOOK[c]??CAT_LOOK['Այլ'])[1],dot=h('span',{className:'dot'}),bar=h('div',{className:'bar'});dot.style.background=bar.style.background=color;bar.style.width=v/total*100+'%';
+  return [h('div',{className:'row'},h('span',{},dot,c),h('b',{textContent:money(v)+' · '+Math.round(v/total*100)+'%'})),bar]}));
  if(!bars.length)box.append(text('Ավելացրեք ծախս՝ գրաֆիկը տեսնելու համար','mute'));
  return [h('h1',{textContent:'Վիճակագրություն'}),hero('Ընդհանուր ծախս',total,'Գրառումներ՝ '+out.length,''),box,medals()]}
 function exportData(){
@@ -263,6 +308,8 @@ function pinForm(){
   if(first!==second)return toast('PIN-երը չեն համընկնում');pin=await hash(second);store('hv_pin',pin);unlocked(true);draw();toast('PIN-ը պահպանվեց ✓')}})})}
 const RU={"⏰ Ամենօրյա հիշեցում":"⏰ Ежедневное напоминание","Ամենօրյա հիշեցում":"Ежедневное напоминание","Հիշեցումը կավելացվի հեռախոսի օրացույցում։ Անջատելու համար ջնջեք այն օրացույցից։":"Напоминание добавится в календарь телефона. Чтобы выключить, удалите его из календаря.","Ավելացնել օրացույցում":"Добавить в календарь","Ընտրեք ժամը":"Выберите время","7 օր անընդմեջ": "7 дней подряд", "Face ID-ն անջատված է": "Face ID выключен", "Face ID-ն միացված է ✓": "Face ID включён ✓", "Face ID-ն չհաջողվեց միացնել": "Не удалось включить Face ID", "PIN-երը չեն համընկնում": "PIN-коды не совпадают", "PIN-ը պահպանվեց ✓": "PIN сохранён ✓", "PIN-ն անջատված է": "PIN выключен", "Ամսական բյուջե": "Бюджет на месяц", "Ամսական սահման (֏), 0՝ անջատել": "Лимит на месяц (֏), 0 — выключить", "Ամսվա բյուջե": "Бюджет месяца", "Այլ": "Другое", "Այս հեռախոսում արդեն հաշիվ կա, սեղմեք «Մուտք»": "На этом телефоне уже есть аккаунт, нажмите «Вход»", "Այս հեռախոսում հաշիվ չկա, նախ գրանցվեք": "Аккаунта нет, сначала зарегистрируйтесь", "Աշխատավարձ": "Зарплата", "Առաջին քայլը": "Первый шаг", "Առողջություն": "Здоровье", "Ավելացրեք առաջին գրառումը": "Добавьте первую запись", "Ավելացրեք ծախս՝ գրաֆիկը տեսնելու համար": "Добавьте расход, чтобы увидеть график", "Արտահանում": "Экспорт", "Բարի գալուստ": "Добро пожаловать", "Բյուջեի մեջ եք": "В рамках бюджета", "Բոլորը": "Все", "Գաղտնաբառ": "Пароль", "Գաղտնաբառերը չեն համընկնում": "Пароли не совпадают", "Գաղտնաբառը՝ առնվազն 8 նիշ, տառեր և թվեր": "Пароль: минимум 8 знаков, буквы и цифры", "Գլխավոր": "Главная", "Գումար (֏)": "Сумма (֏)", "Գումարը փոքր է արդեն վճարվածից": "Сумма меньше уже оплаченного", "Գույնը": "Цвет", "Գրանցվել": "Зарегистрироваться", "Գրաֆիկ": "График", "Գրեք PIN-ը՝ անջատելու համար": "Введите PIN, чтобы выключить", "Գրեք անունը": "Введите имя", "Գրեք գումարը": "Введите сумму", "Գրեք ճիշտ հեռախոսահամար կամ էլ. փոստ": "Введите верный телефон или эл. почту", "Գրեք նպատակն ու գումարը": "Введите цель и сумму", "Գրեք՝ գումարը, հետո նշումը, օր.՝ 500 հաց": "Напишите сумму и заметку: 500 хлеб", "Գցել": "Положить", "Դեռ գրառում չկա։ Սեղմեք +": "Записей пока нет. Нажмите +", "Դնել խնայողության նպատակ": "Поставить цель накопления", "Դրեք բյուջե և մի գերազանցեք": "Задайте бюджет и не превышайте", "Եկամուտ": "Доход", "Ես եմ պարտք": "Я должен", "Ընդհանուր ծախս": "Общий расход", "Ինձ են պարտք": "Мне должны", "Լցրեք խոզուկը": "Наполните копилку", "Խանութ": "Магазин", "Խմբագրել": "Изменить", "Խոզուկը կշտացավ 🐷": "Копилка пополнена 🐷", "Ծախս": "Расход", "Կանաչ": "Зелёный", "Կապույտ": "Синий", "Կարգավորումներ": "Настройки", "Կարգեր": "Настройки", "Կոմունալ": "Коммуналка", "Կրկնեք PIN-ը": "Повторите PIN", "Կրկնեք գաղտնաբառը": "Повторите пароль", "Հաշիվը պահվում է միայն այս սարքում։": "Аккаунт хранится только на этом телефоне.", "Հաստատե՞լ գրառումը": "Подтвердить запись?", "Հաստատել․ ներկա տվյալները կփոխարինվեն": "Подтвердить: данные заменятся", "Հաստատեք գործարքը": "Подтвердите операцию", "Հեռախոս (SMS-ի համար)": "Телефон (для SMS)", "Հեռախոսահամար կամ էլ. փոստ": "Телефон или эл. почта", "Հետ բերել": "Вернуть", "Հիշեցում": "Напоминание", "Հյուր": "Гость", "Ձեր անունը": "Ваше имя", "Ձեր փողը՝ մեկ հայացքով": "Ваши деньги с одного взгляда", "Մանուշակագույն": "Фиолетовый", "Մասնակի վճարում": "Частичная оплата", "Մեդալներ": "Медали", "Մնացորդ": "Остаток", "Մոռացե՞լ եք PIN-ը": "Забыли PIN?", "Մոռացե՞լ եք գաղտնաբառը": "Забыли пароль?", "Մուտք գործել": "Войти", "Նախ դրեք PIN կոդ": "Сначала задайте PIN", "Նշում կամ անուն": "Заметка или имя", "Նոր PIN (4 թիվ)": "Новый PIN (4 цифры)", "Նոր գրառում": "Новая запись", "Նպատակը հասած է 🏆": "Цель достигнута 🏆", "Նպատակը հասած է": "Цель достигнута", "Նպատակը, օր.՝ նոր հեռախոս": "Цель, например: новый телефон", "Ոսկեգույն": "Золотой", "Որքա՞ն եք գցում (֏)": "Сколько кладёте (֏)?", "Որքա՞ն է պետք (֏)": "Сколько нужно (֏)?", "Որքա՞ն վճարվեց (֏)": "Сколько оплачено (֏)?", "Չեղարկել": "Отмена", "Չհաջողվեց, գրեք PIN-ը": "Не вышло, введите PIN", "Պահեք ֆայլը կամ պատճենեք տեքստը Նշումներում։": "Сохраните файл или скопируйте текст в Заметки.", "Պահուստային պատճեն": "Резервная копия", "Պահպանել": "Сохранить", "Պահպանվեց ✓": "Сохранено ✓", "Պատճենեք ձեռքով": "Скопируйте вручную", "Պատճենվեց": "Скопировано", "Պարտքեր": "Долги", "Պարտքերի հաշվեկշիռ": "Баланс долгов", "Պարտքը փակված է": "Долг закрыт", "Ջնջել ԲՈԼՈՐ տվյալները և գրանցվել նորից": "Стереть ВСЁ и зарегистрироваться заново", "Ջնջել ԲՈԼՈՐ տվյալները": "Стереть ВСЕ данные", "Ջնջել նպատակը": "Удалить цель", "Ջնջել": "Удалить", "Ջնջվեց": "Удалено", "Սա ճիշտ պատճեն չէ": "Это неверная копия", "Սխալ PIN": "Неверный PIN", "Սխալ տվյալներ կամ գաղտնաբառ": "Неверные данные или пароль", "Սնունդ": "Еда", "Վերադարձի ժամկետ": "Срок возврата", "Վերականգնել": "Восстановить", "Վերականգնում": "Восстановление", "Վերականգնվեց ✓": "Восстановлено ✓", "Վիճակագրություն": "Статистика", "Տեղադրեք պատճենի տեքստը": "Вставьте текст копии", "Տրանսպորտ": "Транспорт", "Փակել": "Закрыть", "Փակեք մեկ պարտք": "Закройте один долг", "Փակված է": "Закрыто", "↺ Բացել": "↺ Открыть снова", "☀️ Լուսավոր ռեժիմ": "☀️ Светлая тема", "♻️ Վերականգնել պատճենից": "♻️ Восстановить из копии", "⚠️ Բյուջեն գերազանցված է": "⚠️ Бюджет превышен", "⚠️ Մոտենում եք սահմանին": "⚠️ Близко к лимиту", "⚠️ Ուշացած է": "⚠️ Просрочено", "✎ Խմբագրել": "✎ Изменить", "✎ Փոխել նպատակը": "✎ Изменить цель", "✓ Հաստատել": "✓ Подтвердить", "✓ Վերադարձված": "✓ Возвращено", "✗ Չպահպանել": "✗ Не сохранять", "➗ Մասնակի": "➗ Частично", "⬇️ Ներբեռնել ֆայլը": "⬇️ Скачать файл", "🌙 Մութ ռեժիմ": "🌙 Тёмная тема", "🐷 Խոզուկ-գանձատուփ": "🐷 Копилка", "👤 Պատմություն": "👤 История", "💬 Բացել SMS-ը": "💬 Открыть SMS", "💬 Հիշեցնել": "💬 Напомнить", "💼 Ամսական բյուջե": "💼 Бюджет на месяц", "💾 Պահուստային պատճեն": "💾 Резервная копия", "📋 Պատճենել": "📋 Копировать", "📝 Գրանցում": "📝 Регистрация", "📤 Արտահանել աղյուսակ": "📤 Экспорт таблицы", "🔇 Ձայները անջատված են": "🔇 Звуки выключены", "🔊 Ձայները միացված են": "🔊 Звуки включены", "🔍 Որոնել": "🔍 Поиск", "🔑 Մուտք": "🔑 Вход", "🔒 Դնել PIN կոդ": "🔒 Задать PIN", "🔓 Անջատել PIN-ը": "🔓 Выключить PIN", "🗑 Ջնջել": "🗑 Удалить", "🙂 Անջատել Face ID-ն": "🙂 Выключить Face ID", "🙂 Միացնել Face ID": "🙂 Включить Face ID", "🚪 Դուրս գալ": "🚪 Выйти", "🪙 Գցել գումար": "🪙 Положить деньги", "🪙 Գցել խոզուկը": "🪙 В копилку", "📣 Կիսվել ծրագրով": "📣 Поделиться приложением", "✍️ Կարծիք գրել": "✍️ Оставить отзыв", "❓ Ինչպես օգտվել": "❓ Как пользоваться", "Ձեր կարծիքը": "Ваш отзыв", "Ի՞նչ դուր եկավ, ի՞նչ է պակասում": "Что понравилось, чего не хватает?", "Ուղարկել": "Отправить", "Ուղարկեք մեզ ցանկացած հաղորդագրությամբ։": "Отправьте нам любым мессенджером.", "Գրեք կարծիքը": "Напишите отзыв", "Ավելացրեք գրառում": "Добавьте запись", "Սեղմեք +՝ ծախս կամ եկամուտ գրելու համար։": "Нажмите +, чтобы записать расход или доход.", "Հետևեք պարտքերին": "Следите за долгами", "«Պարտքեր» բաժնում դրեք ժամկետ և ուղարկեք հիշեցում։": "В разделе «Долги» ставьте срок и отправляйте напоминание.", "Հավաքեք խոզուկում": "Копите в копилке", "Դրեք նպատակ և գցեք գումար։": "Поставьте цель и откладывайте деньги.", "Պաշտպանեք տվյալները": "Защитите данные", "«Կարգեր» բաժնում դրեք PIN և արեք պահուստային պատճեն։": "В настройках задайте PIN и сделайте резервную копию.", "Հաջորդը": "Далее", "Սկսել": "Начать", "Բաց թողնել": "Пропустить"},PREFIX=[["Ինձ՝ ", "Мне: "], ["Ես՝ ", "Я: "], ["Եկամուտ՝ ", "Доход: "], ["Ծախս՝ ", "Расход: "], ["Վճարված՝ ", "Оплачено: "], ["մնացել է ", "осталось "], ["Մնացել է ", "Осталось "], ["Ժամկետ՝ ", "Срок: "], ["Ձեզ պարտք է՝ ", "Вам должны: "], ["Դուք պարտք եք՝ ", "Вы должны: "], ["Վճարվեց ", "Оплачено "], ["Գրառումներ՝ ", "Записей: "], ["Հիմա՝ ", "Сейчас: "], ["Գրեք 1-ից ", "Введите от 1 до "]];
 let lang=load('hv_lang','hy');
+for(const k of Object.keys(RU)){const m=k.match(/^[^\p{L}]+\s(.*)$/u);if(m)RU[m[1]]??=RU[k].replace(/^[^\p{L}]+\s/u,'')}
+RU['Հպեք՝ կոճակների համար, քաշեք ձախ՝ ջնջելու']='Нажмите для кнопок, смахните влево для удаления';
 function tr(t){if(RU[t]!==undefined&&Object.hasOwn(RU,t))return RU[t];
  if(t.includes(' · '))return t.split(' · ').map(tr).join(' · ');
  if(t.includes('․ մնացել է ')){const [a,b]=t.split('․ մնացել է ');return a+': осталось '+b}
@@ -303,16 +350,16 @@ function reminderForm(){
   h('a',{href:URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),download:'gallary.ics'}).click()},'main'))}
 function settings(){
  return [h('h1',{textContent:'Կարգավորումներ'}),card(h('strong',{textContent:user.name,translate:false}),h('div',{textContent:user.contact,className:'mute',translate:false})),
-  card(btn(dark?'☀️ Լուսավոր ռեժիմ':'🌙 Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
-  btn(soundOn?'🔊 Ձայները միացված են':'🔇 Ձայները անջատված են',()=>{soundOn=!soundOn;store('hv_sound',soundOn);draw();coin()},'main'),
+  card(ib('moon',dark?'Լուսավոր ռեժիմ':'Մութ ռեժիմ',()=>{dark=!dark;store('hv_dark',dark);draw()},'main'),
+  ib('sound',soundOn?'Ձայները միացված են':'Ձայները անջատված են',()=>{soundOn=!soundOn;store('hv_sound',soundOn);draw();coin()},'main'),
   text('Գույնը','mute'),chips([['','Կանաչ'],['gold','Ոսկեգույն'],['purple','Մանուշակագույն'],['blue','Կապույտ']],theme,v=>{theme=v;store('hv_theme',v);draw()}),
-  btn('💼 Ամսական բյուջե',budgetForm,'main'),btn(pin?'🔓 Անջատել PIN-ը':'🔒 Դնել PIN կոդ',pinForm,'main'),
-  btn(face?'🙂 Անջատել Face ID-ն':'🙂 Միացնել Face ID',faceToggle,'main'),
-  btn('💾 Պահուստային պատճեն',backup,'main'),btn('♻️ Վերականգնել պատճենից',restore,'main'),btn('📤 Արտահանել աղյուսակ',exportData,'main'),
-  btn('⏰ Ամենօրյա հիշեցում',reminderForm,'main'),
-  btn('📣 Կիսվել ծրագրով',shareApp,'main'),btn('✍️ Կարծիք գրել',feedback,'main'),btn('❓ Ինչպես օգտվել',()=>tour(),'main'),
+  ib('wallet','Ամսական բյուջե',budgetForm),ib('lock',pin?'Անջատել PIN-ը':'Դնել PIN կոդ',pinForm),
+  ib('face',face?'Անջատել Face ID-ն':'Միացնել Face ID',faceToggle),
+  ib('save','Պահուստային պատճեն',backup),ib('restore','Վերականգնել պատճենից',restore),ib('table','Արտահանել աղյուսակ',exportData),
+  ib('bell','Ամենօրյա հիշեցում',reminderForm),
+  ib('share','Կիսվել ծրագրով',shareApp),ib('write','Կարծիք գրել',feedback),ib('help','Ինչպես օգտվել',()=>tour()),
   text('Լեզու / Язык','mute'),langChips(),
-  btn('🚪 Դուրս գալ',()=>{inside=false;store('hv_in',false);draw()},'main'))]}
+  ib('out','Դուրս գալ',()=>{inside=false;store('hv_in',false);draw()}))]}
 let inside=load('hv_in',true);
 const passHash=async(pass,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
  return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:100000},k,256))].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -354,9 +401,9 @@ function draw(){
  const ready=!!user?.pass&&inside;
  $('nav').hidden=!ready;$('nav').style.display=ready?'':'none';$('fab').hidden=!ready||!['home','debts'].includes(page);
  const view=$('view');view.replaceChildren(...(ready?PAGES[page][2]():register()).filter(Boolean));
- if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
+ if(draw.last!==page){const order=Object.keys(PAGES),dir=order.indexOf(page)<order.indexOf(draw.last)?'fromL':'fromR';view.style.animation='none';view.offsetWidth;view.style.animation=dir+' .35s';draw.last=page}
  if(ready)queueMicrotask(()=>{askQuick();if(!asking&&!load('hv_tour',false)&&!document.body.classList.contains('open'))tour()});
- $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
+ $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},icon(k),label);b.setAttribute('aria-pressed',k===page);return b}))}
 // Quick entry from an iPhone shortcut: #q=5000 հաց  (+ means income). Saved only after the user confirms.
 let asking=false;
 function takeQuick(){
