@@ -312,8 +312,28 @@ function draw(){
  $('nav').hidden=!ready;$('nav').style.display=ready?'':'none';$('fab').hidden=!ready||!['home','debts'].includes(page);
  const view=$('view');view.replaceChildren(...(ready?PAGES[page][2]():register()).filter(Boolean));
  if(draw.last!==page){view.style.animation='none';view.offsetWidth;view.style.animation='';draw.last=page}
+ if(ready)queueMicrotask(askQuick);
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,[icon,label]])=>{const b=h('button',{type:'button',onclick:()=>go(k)},h('b',{textContent:icon}),label);b.setAttribute('aria-pressed',k===page);return b}))}
-$('fab').onclick=()=>form();$('veil').onclick=close;
+// Quick entry from an iPhone shortcut: #q=5000 հաց  (+ means income). Saved only after the user confirms.
+let asking=false;
+function takeQuick(){
+ if(!location.hash.startsWith('#q='))return;
+ let t='';try{t=decodeURIComponent(location.hash.slice(3))}catch(e){}
+ history.replaceState(null,'',location.pathname);
+ const m=t.trim().match(/^(\+?)\s*(\d+(?:[.,]\d+)?)\s*(.*)$/s);
+ if(!m||!(+m[2].replace(',','.')>0))return toast('Գրեք՝ գումարը, հետո նշումը, օր.՝ 500 հաց');
+ store('hv_quick',[...load('hv_quick',[]),{type:m[1]?'in':'out',amount:+m[2].replace(',','.'),note:m[3].trim().slice(0,60)||'Այլ',cat:'Այլ',id:Date.now()}])}
+function askQuick(){
+ const q=load('hv_quick',[])[0];if(!q||asking)return;asking=true;
+ const next=()=>{store('hv_quick',load('hv_quick',[]).slice(1));asking=false;close();draw()};
+ sheet(h('h1',{textContent:'Հաստատե՞լ գրառումը'}),card(h('div',{className:'big',textContent:(q.type==='in'?'+':'−')+money(q.amount)}),text(NAMES[q.type]+' · '+q.note,'mute')),
+  btn('✓ Հաստատել',()=>auth(()=>{items.push({...q,date:new Date(q.id).toLocaleDateString('hy-AM')});save();next();toast('Պահպանվեց ✓');if(q.type==='in')moneyIn();else coin()}),'main'),
+  btn('✗ Չպահպանել',next,'main'));
+ // closing the sheet keeps the entry for next time
+ $('sheet').lastChild.onclick=()=>{asking=false;close()}}
+addEventListener('hashchange',()=>{takeQuick();draw()});
+takeQuick();
+$('fab').onclick=()=>form();$('veil').onclick=()=>{asking=false;close()};
 draw();lock();setTimeout(()=>$('splash').remove(),2200);
 </script>
 </body>
