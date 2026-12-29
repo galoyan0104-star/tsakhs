@@ -34,8 +34,9 @@ dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;bo
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.cats button{font-size:11px;padding:7px 2px;font-weight:500}.cats i{display:block;font-style:normal;font-size:22px}.cats button[aria-pressed=true]{background:#4f46e524;border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc);font-weight:700}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#12162bf0;color:#fff;border-radius:12px;padding:10px 16px;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 .ic{display:inline-flex;width:22px;height:22px}.ic svg,.ic img{width:100%;height:100%;object-fit:contain}.ico .ic.pic{width:36px;height:36px}.cats .ic.pic{width:40px;height:40px}.ico:has(.pic){width:46px;height:46px}
+#start{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 32px) 24px 32px;text-align:center}#start[hidden]{display:none}#start form{max-width:360px;margin:auto}#start img{width:96px;height:96px;border-radius:22px}#start .chips{justify-content:center;margin:18px 0 12px}#start button{margin-bottom:8px}#start form>button{width:100%}
 </style></head><body>
-<main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div>
+<main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div><div id="start" hidden></div>
 <script>
 const KEY='finapp1';
 const ICONS={food:'M3 4h2l2.4 11h10.2L20 7H6M9 20a1 1 0 1 0 .01 0M17 20a1 1 0 1 0 .01 0',taxi:'M5 16v3M19 16v3M3 16v-4l2-5h14l2 5v4zM3 12h18M7 14h.01M17 14h.01M9 7V4h6v3',utility:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',clothes:'M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 3-7 3-8 0z',fun:'M4 5h16v14H4zM10 9l5 3-5 3z',cafe:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3',other:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',salary:'M3 8h18v12H3zM9 8V5h6v3M3 13h18',income:'M12 3a9 9 0 1 0 .01 0M12 17V7M8 11l4-4 4 4',card:'M3 6h18v12H3zM3 10h18M7 15h4',wallet:'M4 7h15v13H4a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h12v3M15 13.5h4',cash:'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 .01 0',transfer:'M4 8h14l-4-4M20 16H6l4 4',unknown:'M12 3a9 9 0 1 0 .01 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',history:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',analytics:'M5 20v-8M12 20V4M19 20v-6M3 20h18'};
@@ -54,7 +55,10 @@ const fresh=()=>({next:100,
   CAT(20,'Աշխատավարձ','income','','#10b981'),CAT(21,'Այլ եկամուտ','income','','#14b8a6')],
  tx:[],rules:[{key:'sas',cat:10},{key:'yerevan city',cat:10},{key:'nor zovq',cat:10},{key:'yandex',cat:11},{key:'gg ',cat:11}]});
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}D=D&&D.tx?D:fresh();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Չհաջողվեց պահել')}};
+let rev=0;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Չհաջողվեց պահել')}};
+const save=()=>{rev++;D.dirty=true;store();clearTimeout(timer);timer=setTimeout(push,1500)};
+const keep=d=>Object.assign(d,{owner:D.owner,sync:D.sync,sent:D.sent,guest:D.guest});
 const $=id=>document.getElementById(id),money=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' ֏';
 function h(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.flat().filter(k=>k!=null&&k!==false&&k!==''));return e}
 const btn=(t,fn,cls)=>h('button',{textContent:t,onclick:fn,className:cls||'',type:'button'});
@@ -126,14 +130,15 @@ function settings(){
  return[h('h1',{textContent:'Հաշիվներ'}),D.accounts.map(a=>h('button',{type:'button',className:'card tx',onclick:()=>accountSheet(a)},h('span',{className:'ico'},ic(a.type==='cash'?'cash':a.type==='wallet'?'wallet':'card')),h('div',{className:'grow'},h('strong',{textContent:a.name}),text(a.last4?'•••• '+a.last4:a.type==='cash'?'Ձեռքով':'Հաշիվ','mute')),h('strong',{textContent:money(balance(a))}))),
   btn('Նոր հաշիվ',()=>accountSheet(),'main'),
   h('h3',{textContent:'Ավտոմատ կանոններ (բառ → կատեգորիա)'}),h('div',{className:'card'},D.rules.map(r=>h('div',{className:'row'},h('span',{textContent:r.key+' → '+(cat(r.cat)?.name||'?')}),btn('✕',()=>{D.rules=D.rules.filter(x=>x!==r);save();draw()}))),btn('Նոր կանոն',ruleSheet,'main')),
+  h('h3',{textContent:'Իմ հաշիվը'}),accountCard(),
   h('h3',{textContent:'Օգնություն'}),h('div',{className:'card'},btn('SMS-ից արագ գրանցում',helpSheet,'main')),
-  h('h3',{textContent:'Պահեստավորում'}),h('div',{className:'card'},text('Տվյալները պահվում են միայն այս հեռախոսում։ Ժամանակ առ ժամանակ պատճենեք։','mute'),btn('Պահուստային պատճեն (JSON)',()=>download('finapp-backup.json',JSON.stringify(D),'application/json'),'main'),btn('Արտահանել CSV',csv,'main'),btn('Վերականգնել',restore,'main'),btn('Ջնջել բոլոր տվյալները',()=>{if(confirm('Ջնջե՞լ բոլոր տվյալները')){D=fresh();save();draw()}},'main'))]}
+  h('h3',{textContent:'Պահեստավորում'}),h('div',{className:'card'},text(D.owner?'Ցանկության դեպքում պահեք նաև ֆայլով։':'Առանց գրանցման տվյալները միայն այս հեռախոսում են։','mute'),btn('Պահուստային պատճեն (JSON)',()=>download('finapp-backup.json',JSON.stringify(D),'application/json'),'main'),btn('Արտահանել CSV',csv,'main'),btn('Վերականգնել',restore,'main'),btn('Ջնջել բոլոր տվյալները',()=>{if(confirm('Ջնջե՞լ բոլոր տվյալները')){D=keep(fresh());save();draw()}},'main'))]}
 function download(name,data,type){h('a',{href:URL.createObjectURL(new Blob([data],{type})),download:name}).click()}
 function csv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
  download('finapp.csv','\ufeff'+[['Ամսաթիվ','Տեսակ','Գումար','Հաշիվ','Կատեգորիա','Խանութ','Նշում'],...D.tx.map(t=>[new Date(t.at).toLocaleDateString('hy-AM'),t.type,t.amount,acc(t.account)?.name,cat(t.cat)?.name,t.merchant,t.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
 function restore(){const i=h('input',{type:'file',accept:'.json,application/json'});i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());
  if(![d.accounts,d.cats,d.tx,d.rules].every(Array.isArray)||!d.tx.every(t=>t.amount>0&&isFinite(t.amount))||!d.accounts.length)throw 0;
- if(confirm('Փոխարինե՞լ ներկայիս տվյալները')){D=d;save();draw();toast('Վերականգնվեց')}}catch(e){toast('Սա FinApp-ի պատճեն չէ')}};i.click()}
+ if(confirm('Փոխարինե՞լ ներկայիս տվյալները')){D=keep(d);save();draw();toast('Վերականգնվեց')}}catch(e){toast('Սա FinApp-ի պատճեն չէ')}};i.click()}
 
 /* ---------- sheets ---------- */
 const sheet=(...kids)=>{const d=$('sheet');d.replaceChildren(...kids.flat().filter(Boolean),btn('Փակել',()=>d.close(),'main'));if(!d.open)d.showModal();d.scrollTop=0};
@@ -231,5 +236,59 @@ function ruleSheet(){const k=h('input',{placeholder:'Բառ (օր.՝ sas)',maxLe
 const PAGES={home:['home','Գլխավոր',home],history:['history','Պատմություն',history],add:null,analytics:['analytics','Վերլուծ.',analytics],settings:['wallet','Հաշիվներ',settings]};
 function draw(){$('view').replaceChildren(...PAGES[page][2]().flat(2).filter(Boolean));
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,v])=>{if(!v)return btn('+',keypad,'plus');const b=h('button',{type:'button',onclick:()=>{page=k;draw();scrollTo(0,0)}},h('i',{},ic(v[0],true)),v[1]);if(k===page)b.setAttribute('aria-current','page');return b}))}
-draw();
+// ---------- account and online copy ----------
+const FB={apiKey:'AIzaSyBMU1z7sf3wNOFHhsTQJZ6qINBRTKIgQxw',authDomain:'gallary-67c66.firebaseapp.com',projectId:'gallary-67c66',
+ storageBucket:'gallary-67c66.firebasestorage.app',messagingSenderId:'677420411586',appId:'1:677420411586:web:ac8ae4256f70559a21695b'};
+let cloud=null,loading=null,user=null,ready=false,busy=false,state='',timer=0,pushing=null;
+function connect(){return loading??=(async()=>{const base='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+ const[A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(base+n+'.js')));const app=A.initializeApp(FB,'finapp'),auth=U.getAuth(app);await auth.authStateReady();
+ return cloud={U,F,auth,db:F.getFirestore(app)}})().catch(e=>{loading=null;throw e})}
+const ref=()=>cloud.F.doc(cloud.db,'users',user.uid);
+const soon=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);
+function status(t){state=t;if(page==='settings')draw()}
+// only the finapp fields are written: Gallary and the game keep theirs in the same document
+function push(){return pushing??=(async()=>{
+ if(!user||!ready||D.owner!==user.uid)return false;if(!D.dirty)return true;
+ const sent=rev,stamp=Date.now(),copy=JSON.stringify(D,(k,v)=>k==='raw'?'':['owner','sync','sent','dirty','guest'].includes(k)?undefined:v);
+ D.sent=stamp;store();
+ try{await soon(cloud.F.setDoc(ref(),{finapp:copy,finappAt:stamp},{merge:true}));D.sync=stamp;if(rev===sent)D.dirty=false;store();status('Պահված է առցանց');return true}
+ catch(e){status('Դեռ չի պահվել, կապը ստուգեք');return false}})().finally(()=>pushing=null)}
+const valid=d=>d&&[d.accounts,d.cats,d.tx,d.rules].every(Array.isArray)&&d.accounts.length>0;
+async function reconcile(){if(pushing)await pushing;ready=false;
+ const doc=(await soon(cloud.F.getDoc(ref()))).data();let r=null;try{r=JSON.parse(doc.finapp)}catch(e){}
+ if(D.owner&&D.owner!==user.uid){if(D.dirty&&!confirm('Հեռախոսում այլ հաշվի չպահված գրառումներ կան։ Ջնջե՞լ դրանք'))throw{code:'other'};D=fresh()}
+ if(valid(r)){const mine=D.owner===user.uid,changed=!mine||(doc.finappAt!==D.sync&&doc.finappAt!==D.sent),local=mine?D.dirty:D.tx.length>0;
+  if(changed&&(!local||confirm('Հաշվում արդեն գրառումներ կան։\nOK՝ վերցնել հաշվի գրառումները\nCancel՝ պահել այս հեռախոսինը'))){D=r;D.sync=doc.finappAt;D.dirty=false}
+  else if(changed)D.dirty=true}
+ else D.dirty=true;
+ D.owner=user.uid;delete D.guest;ready=true;store();draw();await push()}
+const ERR={'auth/email-already-in-use':'Այս փոստով հաշիվ կա (օր.՝ Gallary-ից)։ Սեղմեք «Մուտք»','auth/invalid-credential':'Սխալ փոստ կամ գաղտնաբառ','auth/invalid-email':'Գրեք ճիշտ էլ. փոստ','auth/network-request-failed':'Ինտերնետ կապ չկա','auth/too-many-requests':'Շատ փորձեր եղան, սպասեք'};
+function authScreen(tab='up'){const mail=h('input',{type:'email',placeholder:'Էլ. փոստ',autocomplete:'username',autocapitalize:'none',maxLength:60}),
+  pass=h('input',{type:'password',placeholder:'Գաղտնաբառ',autocomplete:tab==='up'?'new-password':'current-password',maxLength:60});
+ const send=async e=>{e.preventDefault();if(busy)return;const m=mail.value.trim().toLowerCase(),p=pass.value;
+  if(!/^\S+@\S+\.\S{2,}$/.test(m))return toast('Գրեք ճիշտ էլ. փոստ');
+  if(tab==='up'&&(p.length<8||!/\p{L}/u.test(p)||!/\d/.test(p)))return toast('Գաղտնաբառը՝ 8+ նիշ, տառեր և թվեր');
+  busy=true;toast('Սպասեք…');
+  try{await connect();const{U,auth}=cloud;user=(await(tab==='in'?U.signInWithEmailAndPassword:U.createUserWithEmailAndPassword)(auth,m,p)).user;
+   $('start').hidden=true;
+   try{await reconcile();toast('Մուտք գործեցիք')}catch(x){if(x.code==='other'){await cloud.U.signOut(cloud.auth);user=null;authScreen('in')}else status('Դեռ չի բեռնվել, կապը ստուգեք')}}
+  catch(x){toast(ERR[x.code]||'Չհաջողվեց, փորձեք նորից')}finally{busy=false}};
+ const reset=async()=>{const m=mail.value.trim();if(!m)return toast('Նախ գրեք էլ. փոստը');
+  try{await connect();await cloud.U.sendPasswordResetEmail(cloud.auth,m);toast('Նամակն ուղարկվեց')}catch(x){toast(ERR[x.code]||'Չհաջողվեց')}};
+ const s=$('start');s.replaceChildren(h('form',{onsubmit:send,novalidate:true},h('img',{src:'icon.png?v=2',alt:''}),h('h1',{textContent:'FinApp'}),text('Ձեր փողը՝ մեկ տեղում','mute'),
+  h('div',{className:'chips'},[['up','Գրանցում'],['in','Մուտք']].map(([v,l])=>{const b=btn(l,()=>authScreen(v));b.setAttribute('aria-pressed',v===tab);return b})),
+  mail,pass,h('button',{className:'main',type:'submit',textContent:tab==='up'?'Գրանցվել':'Մտնել'}),
+  tab==='in'?btn('Մոռացե՞լ եք գաղտնաբառը',reset):null,
+  btn(D.guest?'Փակել':'Շարունակել առանց գրանցման',()=>{D.guest=true;store();s.hidden=true;draw()})));s.hidden=false}
+async function logout(){if(!confirm('Դո՞ւրս գալ հաշվից'))return;
+ if(D.dirty&&!await push())return toast('Կապ չկա, փորձեք ավելի ուշ');
+ await cloud.U.signOut(cloud.auth);user=null;ready=false;state='';D=fresh();store();page='home';draw();authScreen('in')}
+async function resume(){if(!D.owner){if(!D.guest)authScreen();return}
+ try{await connect();user=cloud.auth.currentUser;if(!user)return authScreen('in');await reconcile()}catch(e){status('Առցանց կապ չկա')}}
+const accountCard=()=>h('div',{className:'card'},D.owner
+ ?[text(user?user.email:'Հաշիվ'),text(state||'Միանում է…','mute'),btn('Պահել հիմա',async()=>{if(!ready)return resume();D.dirty=true;rev++;toast(await push()?'Պահվեց':'Չհաջողվեց պահել')},'main'),btn('Դուրս գալ',()=>user?logout():authScreen('in'),'main')]
+ :[text('Գրանցվեք, որ գրառումները պահվեն առցանց ու չկորչեն։','mute'),btn('Մուտք / Գրանցում',()=>authScreen(),'main')]);
+addEventListener('online',()=>{if(D.owner)ready?push():resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(D.owner&&ready)reconcile().catch(()=>{})});
+draw();resume();
 </script></body></html>
