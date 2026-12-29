@@ -201,10 +201,10 @@ function listSheet(list,raw){const last4=D.accounts.find(a=>a.last4&&raw.include
   for(const{t}of pick){const low=t.merchant.toLowerCase(),rule=D.rules.find(r=>low.includes(r.key));
    D.tx.push({id:D.next++,type:t.type,amount:t.amount,account:+account.value,cat:rule&&cat(rule.cat)?.type===t.type?rule.cat:null,merchant:t.merchant,note:'',source:'auto',raw:'',hash:t.hash,at:t.at})}
   D.tx.sort((a,b)=>a.at-b.at);save();draw();toast('Գրանցվեց '+pick.length)},'main'))}
-function helpSheet(){const steps=['Բացեք «Команды» (Shortcuts) ծրագիրը → ներքևում «Автоматизация» → «+»։',
- 'Ընտրեք «Сообщение»։ «Сообщение содержит» դաշտում գրեք բառ, որը բանկի ամեն SMS-ում կա (օր.՝ AMD)։',
- 'Ընտրեք «Немедленный запуск» և սեղմեք «Далее»։',
- 'Ստեղծեք նոր գործողություն «Скопировать в буфер обмена» և որպես տեքստ ընտրեք «Входные данные быстрой команды» (Shortcut Input)։',
+function helpSheet(){const steps=['Բացեք «Команды» (Shortcuts) և ստեղծեք նոր հրաման «+» կոճակով։',
+ 'Գործողությունների ցանկից ավելացրեք «Когда я получаю сообщение», իսկ «Сообщение содержит» դաշտում գրեք բառ, որը բանկի ամեն SMS-ում կա (օր.՝ AMD)։ Հին iOS-ում դա «Автоматизация» բաժնում է։',
+ 'Ավելացրեք «Скопировать в буфер обмена» և որպես տեքստ ընտրեք «Входные данные команды»։',
+ 'Համոզվեք, որ հրամանի ավտոմատացումը միացված է և աշխատում է առանց հարցնելու։',
  'SMS գալուց հետո բացեք FinApp → «Ավելացնել բանկի ծանուցումից» → «Տեղադրել պատճենվածը»։'];
  sheet(h('h1',{textContent:'SMS-ից արագ գրանցում'}),h('ol',{style:'padding-left:20px;line-height:1.5'},steps.map(t=>h('li',{style:'margin-bottom:8px',textContent:t}))),
   text('Աշխատում է միայն SMS-ի դեպքում (ոչ push)։ Պատճենվում է վերջին SMS-ը, այնպես որ գրանցեք մինչև հաջորդը գալը։','mute'))}
