@@ -525,7 +525,7 @@ let syncError='';
 async function push(){
  if(!load('hv_dirty',false))return true;
  try{await connect();if(!signedIn())return false;const n=changes;
-  await Promise.race([cloud.F.setDoc(ref(user.uid),{name:user.name,phone:user.phone||'',data:JSON.stringify({items,budget,goal,plans,inc}),updated:Date.now()}),new Promise((_,no)=>setTimeout(no,8000))]);
+  await Promise.race([cloud.F.setDoc(ref(user.uid),{name:user.name,phone:user.phone||'',data:JSON.stringify({items,budget,goal,plans,inc}),updated:Date.now()},{merge:true}),new Promise((_,no)=>setTimeout(no,8000))]);
   if(n===changes)raw('hv_dirty',false);raw('hv_saved',Date.now());syncError='';return true}
  catch(e){syncError=e?.code||e?.message||'timeout';if(e?.code==='permission-denied'&&!warned){warned=true;toast('Սերվերը մերժեց պահպանումը')}return false}}
 function applyData(d){items=d.items||[];budget=d.budget||0;goal=d.goal||null;plans=d.plans||[];raw('hv_plan',plans);inc=d.inc||null;raw('hv_inc',inc);raw('hashvark',items);raw('hv_budget',budget);raw('hv_goal',goal)}
