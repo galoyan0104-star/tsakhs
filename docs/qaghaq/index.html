@@ -26,7 +26,9 @@ button:active{transform:translateY(2px)}
 .card canvas{width:96px;height:88px}.card small{font-weight:500;font-size:11px;color:#667}.card em{font-style:normal;color:#14803c;font-size:13px}
 .card:disabled{opacity:.45;filter:grayscale(.6)}
 .go{background:linear-gradient(#35c568,#169a48);color:#fff}.gold{background:linear-gradient(#ffd85c,#f0b323)}
-#toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#0f2744ee;color:#fff;padding:11px 18px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.opt{display:flex;justify-content:space-between;gap:8px;width:100%;margin-bottom:8px;text-align:left}.opt span:last-child{color:#14803c}
+.row button{padding:11px 6px}
+#toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#0f2744ee;color:#fff;padding:11px 18px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;max-width:92vw;text-align:center;width:max-content}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="lvl"><b></b></div><div class="chip">Գումար<b id="money"></b></div><div class="chip">Բնակիչ<b id="pop"></b></div><div class="chip">Գոհունակ<b id="joy"></b></div><div class="chip">Շուկա<b id="market"></b></div></div>
@@ -38,7 +40,9 @@ const TYPES={
  hut:{n:'Տնակ',lv:1,cost:20000,value:27000,rent:700,t:5,pop:4,xp:20},
  villa:{n:'Առանձնատուն',lv:1,cost:55000,value:78000,rent:2100,t:10,pop:8,xp:40},
  shop:{n:'Խանութ',lv:2,cost:70000,value:96000,rent:2900,t:10,joy:8,xp:50},
- park:{n:'Այգի',lv:2,cost:30000,value:0,rent:0,t:5,joy:14,xp:30},
+ park:{n:'Այգի',lv:2,cost:30000,value:0,rent:0,t:5,joy:14,xp:30,civic:1},
+ school:{n:'Դպրոց',lv:1,st:2,cost:160000,value:0,rent:0,t:20,joy:18,xp:150,civic:1},
+ hospital:{n:'Հիվանդանոց',lv:1,st:3,cost:320000,value:0,rent:0,t:25,joy:22,xp:250,civic:1},
  block:{n:'Բազմաբնակարան',lv:3,cost:140000,value:205000,rent:5800,t:18,pop:60,xp:110},
  tower:{n:'Բիզնես կենտրոն',lv:4,cost:400000,value:600000,rent:18000,t:30,joy:4,xp:300}};
 const DAY=10000,KEY='qaghaq1';
@@ -49,9 +53,19 @@ const $=id=>document.getElementById(id),money=n=>Math.round(n).toLocaleString('e
 const built=c=>Date.now()>=c.ready;
 const all=()=>Object.values(S.cells);
 const ready=()=>all().filter(built);
-const people=()=>ready().reduce((a,c)=>a+(c.state!=='own'?TYPES[c.type].pop||0:0),0);
+const people=()=>ready().reduce((a,c)=>a+(c.state==='sold'||c.state==='rent'?TYPES[c.type].pop||0:0),0);
 const joy=()=>Math.max(30,Math.min(100,60+ready().reduce((a,c)=>a+(TYPES[c.type].joy||0),0)-Math.floor(people()/12)));
-const rentTotal=()=>Math.round(all().reduce((a,c)=>a+(c.state==='rent'&&built(c)?TYPES[c.type].rent:0),0)*(.6+joy()/200));
+const STAGES=[['Ագարակ',0,''],['Գյուղ',12,'Հիմա կարող եք գյուղապետ ընտրել 🗳️'],['Ավան',60,'Բացվեց Դպրոցը 🏫'],['Քաղաք',150,'Բացվեց Հիվանդանոցը 🏥']];
+const stage=()=>STAGES.reduce((a,s,i)=>people()>=s[1]?i:a,0);
+const MAYORS=[['👨‍💼 Արմեն','Վարձը +15%','rent'],['👩‍🔧 Նարե','Շինարարությունը 30% արագ','fast'],['👨‍🌾 Սուրեն','Վաճառքի գինը +10%','sale']];
+const boss=k=>MAYORS[S.mayor]?.[2]===k;
+const needElection=()=>stage()>=1&&(S.mayor==null||S.day-S.mayorDay>=60);
+function elect(i){S.mayor=i;S.mayorDay=S.day;save();beep(523,659,784,1046);toast('Գյուղապետ ընտրվեց՝ '+MAYORS[i][0]);panel()}
+// yard additions raise what a customer will pay
+const EXTRAS={garage:['🚗 Ավտոտնակ',12000,.15],pool:['🏊 Լողավազան',20000,.2]};
+const extra=c=>1+Object.entries(EXTRAS).reduce((a,[k,e])=>a+(c[k]?e[2]:0),0);
+const rentBase=c=>Math.round(TYPES[c.type].rent*extra(c)*(.6+joy()/200)/100)*100;
+const rentTotal=()=>Math.round(all().reduce((a,c)=>a+(c.state==='rent'?c.rent||TYPES[c.type].rent:0),0)*(boss('rent')?1.15:1));
 const level=()=>1+Math.floor(Math.sqrt((S.xp||0)/50));
 const levelPart=()=>{const l=level(),a=50*(l-1)**2,b=50*l**2;return((S.xp||0)-a)/(b-a)};
 const count=t=>ready().filter(c=>c.type===t).length;
@@ -64,11 +78,26 @@ let audio;function beep(...f){try{audio??=new AudioContext();f.forEach((x,i)=>{c
 
 /* ---------- game ---------- */
 let sel=null,view='';
-function build(k){const T=TYPES[k];if(!sel||S.cells[sel]||S.money<T.cost||level()<T.lv)return;const l=level();S.money-=T.cost;S.xp=(S.xp||0)+T.xp;S.cells[sel]={type:k,state:'own',ready:Date.now()+T.t*1000};save();beep(330,440);if(level()>l){toast('⭐ Նոր մակարդակ՝ '+level());beep(520,660,880)}panel()}
+function build(k){const T=TYPES[k];if(!sel||S.cells[sel]||S.money<T.cost||level()<T.lv||stage()<(T.st||0))return;const l=level();S.money-=T.cost;S.xp=(S.xp||0)+T.xp;S.cells[sel]={type:k,state:'own',ready:Date.now()+T.t*(boss('fast')?700:1000)};save();beep(330,440);if(level()>l){toast('⭐ Նոր մակարդակ՝ '+level());beep(520,660,880)}panel()}
 function demolish(){const c=S.cells[sel];if(!c||c.state!=='own'||!confirm('Քանդե՞լ շենքը'))return;S.money+=Math.round(TYPES[c.type].cost*.4);delete S.cells[sel];save();panel()}
-const price=c=>Math.round(TYPES[c.type].value*S.market/100)*100;
-function sell(){const c=S.cells[sel];if(!c||c.state!=='own'||!built(c))return;const p=price(c);S.money+=p;c.state='sold';save();beep(660,880,1320);toast('Վաճառվեց՝ +'+money(p));panel()}
-function toggleRent(){const c=S.cells[sel];if(!c||c.state==='sold'||!built(c))return;c.state=c.state==='rent'?'own':'rent';save();beep(520,700);panel()}
+const price=c=>Math.round(TYPES[c.type].value*S.market*extra(c)*(boss('sale')?1.1:1)/100)*100;
+const PEOPLE=['👨 Գոռ','👩 Անի','👴 Վազգեն պապիկ','👩‍⚕️ Լիլիթ','👨‍💻 Դավիթ','👩‍🏫 Մարիամ','👨‍🍳 Հայկ','👵 Սիրան տատիկ','🧔 Տիգրան','👱‍♀️ Էլեն'];
+const round=n=>Math.round(n/100)*100,rnd=(a,b)=>a+Math.random()*(b-a);
+// put the house on the market; a customer comes a little later
+function offerIt(mode){const c=S.cells[sel];if(!c||c.state!=='own'||!built(c))return;c.state='listed';c.mode=mode;c.at=Date.now()+rnd(6,14)*1000;save();beep(440,550);panel()}
+function withdraw(){const c=S.cells[sel];if(!c||!['listed','offer','rent'].includes(c.state))return;c.state='own';save();panel()}
+function visitors(){for(const c of all())if(c.state==='listed'&&built(c)&&Date.now()>=c.at){
+ const base=c.mode==='sale'?price(c):rentBase(c);c.state='offer';c.who=PEOPLE[Math.random()*PEOPLE.length|0];c.offer=round(base*rnd(.82,.95));c.max=Math.max(c.offer,round(base*rnd(.98,1.2)));c.tries=3;c.say='';save();beep(784,988);toast('🔔 Հաճախորդ եկավ՝ '+c.who)}}
+function deal(sum){const c=S.cells[sel];if(!c||c.state!=='offer')return;
+ if(c.mode==='sale'){S.money+=sum;c.state='sold';toast('Վաճառվեց՝ +'+money(sum))}else{c.state='rent';c.rent=sum;toast('Վարձով տրվեց՝ '+money(sum)+' / օր')}
+ S.xp=(S.xp||0)+15;save();beep(660,880,1320);panel()}
+function ask(sum){const c=S.cells[sel];if(!c||c.state!=='offer')return;
+ if(sum<=c.max)return deal(sum);
+ c.tries--;
+ if(c.tries<=0){toast('Հաճախորդը գնաց 😕');return decline()}
+ c.offer=Math.min(c.max,round(c.offer+(c.max-c.offer)*rnd(.35,.7)));c.say='Թանկ է… Կտամ '+money(c.offer);save();beep(300,240);panel()}
+function decline(){const c=S.cells[sel];if(!c||c.state!=='offer')return;c.state='listed';c.at=Date.now()+rnd(6,14)*1000;save();panel()}
+function addExtra(k){const c=S.cells[sel],e=EXTRAS[k];if(!c||c.state!=='own'||c[k]||S.money<e[1])return;S.money-=e[1];c[k]=true;S.xp=(S.xp||0)+20;save();beep(330,440,550);panel()}
 function expand(){const k=expandCost();if(!k||S.money<k)return toast('Պետք է '+money(k));S.money-=k;S.size++;save();beep(440,660,880);toast('Հողատարածքը մեծացավ 🎉');panel()}
 function reset(){if(confirm('Սկսե՞լ խաղը նորից')){S={money:60000,day:1,market:1,size:4,cells:{},last:Date.now()};sel=null;save();panel()}}
 function tick(){S.day++;S.money+=rentTotal();S.market=Math.min(1.3,Math.max(.75,S.market+(Math.random()-.5)*.18+(1-S.market)*.15));save();panel()}
@@ -87,27 +116,34 @@ function panel(){
  const P=$('panel'),c=sel&&S.cells[sel];
  const left=c?Math.max(0,Math.ceil((c.ready-Date.now())/1000)):0;
  const t=TASKS[S.task||0];
- const sig=[sel,c&&c.state,left,S.size,S.day,S.money,S.xp,S.task,t&&t[1](),people(),joy()].join();
+ const sig=[sel,c&&c.state,c&&c.offer,c&&c.tries,c&&c.garage,c&&c.pool,S.mayor,needElection(),stage(),left,S.size,S.day,S.money,S.xp,S.task,t&&t[1](),people(),joy()].join();
  if(sig===view)return;view=sig;hud();
  const scroll=P.querySelector('.cards')?.scrollLeft||0,kids=[];
  const close=btn('Փակել',()=>{sel=null;panel()});
- if(!sel)kids.push(el('h2',{textContent:'🏙️ Իմ Թաղամասը'}),el('p',{textContent:'Վարձ՝ '+money(rentTotal())+' / օր · Սեղմիր ազատ հողամասին՝ կառուցելու համար։'}),
-   el('div',{className:'row'},expandCost()?btn('Մեծացնել հողը · '+money(expandCost()),expand,'gold',S.money<expandCost()):null,btn('↺ Նորից',reset)))
- else if(!c){kids.push(el('h2',{textContent:'Ի՞նչ կառուցենք'}),el('div',{className:'cards'},...Object.entries(TYPES).map(([k,T])=>{const lock=level()<T.lv;
-   return el('button',{className:'card',disabled:lock||S.money<T.cost,onclick:()=>build(k)},preview(k),T.n,el('em',{textContent:lock?'🔒 մակարդակ '+T.lv:money(T.cost)}),
-    el('small',{textContent:k==='park'?'+'+T.joy+'% գոհունակություն':'վարձ '+money(T.rent)}))})),close)}
- else{const T=TYPES[c.type];kids.push(el('h2',{textContent:T.n}));
-   if(c.state==='sold')kids.push(el('p',{textContent:'Այս շենքը վաճառված է, այնտեղ արդեն ապրում են։'}));
-   else if(left)kids.push(el('p',{textContent:'🏗️ Կառուցվում է… '+left+' վրկ'}));
-   else if(c.type==='park')kids.push(el('p',{textContent:'🌳 Այգին թաղամասի մարդկանց ուրախացնում է, վարձն էլ աճում է։'}),el('div',{className:'row'},btn('Քանդել',demolish)));
-   else kids.push(el('p',{textContent:(c.state==='rent'?'🔑 Վարձով է՝ '+money(T.rent)+' ամեն օր։':'Շենքը պատրաստ է։')+' Գինը հիմա՝ '+money(price(c))+'։'}),
-     el('div',{className:'row'},c.state==='own'?btn('💰 Վաճառել',sell,'gold'):null,btn(c.state==='rent'?'Դադարեցնել':'🔑 Վարձով',toggleRent,'go'),c.state==='own'?btn('Քանդել',demolish):null));
-   kids.push(el('p',{}),el('div',{className:'row'},close))}
+ if(!sel&&needElection())kids.push(el('h2',{textContent:'🗳️ Գյուղապետի ընտրություն'}),...MAYORS.map(([n,b],i)=>el('button',{className:'opt',onclick:()=>elect(i)},el('span',{textContent:n}),el('span',{textContent:b}))));
+ else if(!sel){const st=stage(),next=STAGES[st+1];kids.push(el('h2',{textContent:'🏙️ '+STAGES[st][0]+(S.mayor!=null?' · '+MAYORS[S.mayor][0]:'')}),
+   el('p',{textContent:'Վարձ՝ '+money(rentTotal())+' / օր'+(next?' · «'+next[0]+'» դառնալու համար՝ '+next[1]+' բնակիչ':'')+'։ Սեղմիր հողամասին՝ կառուցելու։'}),
+   el('div',{className:'row'},expandCost()?btn('Մեծացնել հողը · '+money(expandCost()),expand,'gold',S.money<expandCost()):null,btn('↺ Նորից',reset)))}
+ else if(!c){kids.push(el('h2',{textContent:'Ի՞նչ կառուցենք'}),el('div',{className:'cards'},...Object.entries(TYPES).map(([k,T])=>{const lock=level()<T.lv?'մակարդակ '+T.lv:stage()<(T.st||0)?STAGES[T.st][0]:'';
+   return el('button',{className:'card',disabled:!!lock||S.money<T.cost,onclick:()=>build(k)},preview(k),T.n,el('em',{textContent:lock?'🔒 '+lock:money(T.cost)}),
+    el('small',{textContent:T.civic?'+'+T.joy+'% գոհունակ.':'արժե ~'+money(T.value)}))})),close)}
+ else{const T=TYPES[c.type],home=c.type==='hut'||c.type==='villa';kids.push(el('h2',{textContent:T.n}));const row=(...k)=>el('div',{className:'row'},...k),say=t=>el('p',{textContent:t});
+   if(c.state==='sold')kids.push(say('Այս շենքը վաճառված է, այնտեղ արդեն ապրում են։'));
+   else if(left)kids.push(say('🏗️ Կառուցվում է… '+left+' վրկ'));
+   else if(T.civic)kids.push(say('Այս շենքը մարդկանց ուրախացնում է՝ +'+T.joy+'% գոհունակություն։'),row(btn('Քանդել',demolish)));
+   else if(c.state==='listed')kids.push(say('📢 Դրված է '+(c.mode==='sale'?'վաճառքի':'վարձով տալու')+'։ Սպասում ենք հաճախորդի…'),row(btn('Հանել',withdraw)));
+   else if(c.state==='offer')kids.push(say(c.who+'․ «'+(c.say||(c.mode==='sale'?'Կգնեմ '+money(c.offer):'Կվարձեմ օրը '+money(c.offer)))+'»'),
+     row(btn('🤝 Համաձայն եմ',()=>deal(c.offer),'go'),btn('Մերժել',decline)),
+     say('Կամ ասա քո գինը (մնաց '+c.tries+' փորձ)'),row(...[.05,.1,.2].map(m=>{const v=round(c.offer*(1+m));return btn(money(v),()=>ask(v),'gold')})));
+   else if(c.state==='rent')kids.push(say('🔑 Վարձով է՝ '+money(c.rent||T.rent)+' ամեն օր։'),row(btn('Դադարեցնել վարձը',withdraw)));
+   else{kids.push(say('Շենքը պատրաստ է։ Շուկայական գինը՝ '+money(price(c))+', վարձը՝ '+money(rentBase(c))+'/օր։'),row(btn('💰 Վաճառել',()=>offerIt('sale'),'gold'),btn('🔑 Վարձով տալ',()=>offerIt('rent'),'go'),btn('Քանդել',demolish)));
+     if(home)kids.push(el('p',{}),row(...Object.entries(EXTRAS).map(([k,e])=>btn(c[k]?e[0]+' ✓':e[0]+' · '+money(e[1]),()=>addExtra(k),'',c[k]||S.money<e[1]))))}
+   kids.push(el('p',{}),row(close))}
  P.replaceChildren(...kids);const cards=P.querySelector('.cards');if(cards)cards.scrollLeft=scroll}
 
 /* ---------- 3D view ---------- */
 const cv=$('c');let g=cv.getContext('2d'),W,H,yaw=.72,zoom=1,cs=1,sn=0,dim=1,night=0,OX=0,OY=0,SC=100,persp=1;
-const PITCH=.66,SP=Math.sin(PITCH),CP=Math.cos(PITCH),STEP=1.36,HEIGHT={hut:.55,villa:.95,shop:.6,park:.3,block:1.9,tower:3};
+const PITCH=.66,SP=Math.sin(PITCH),CP=Math.cos(PITCH),STEP=1.8,HEIGHT={school:.95,hospital:1.3,hut:.55,villa:.95,shop:.6,park:.3,block:1.9,tower:3};
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
 const depth=(x,z)=>x*sn+z*cs;
@@ -138,18 +174,20 @@ function building(x,z,type,v,p){
  const up=h=>h*p,[c,r]=BODY[v%3];
  if(type==='hut'){shadow(x,z,.24,.2,up(.45));box(x,z,.24,.2,0,up(.3),c,{floors:p===1?1:0,cols:3,door:1});if(p===1){roof(x,z,.29,.25,.3,.24,r);box(x+.13,z-.09,.03,.03,.36,.55,[150,90,70])}}
  else if(type==='villa'){shadow(x-.05,z,.26,.24,up(.75));box(x-.07,z,.24,.25,0,up(.56),[244,238,224],{floors:p===1?2:0,cols:3,door:1});
-  if(p===1){roof(x-.07,z,.29,.3,.56,.3,[[52,100,160],[168,70,58],[66,70,82]][v%3]);box(x+.27,z+.05,.11,.16,0,.24,[226,218,204],{floors:1,cols:1,top:.8});flat(x+.27,z+.3,.1,.09,.012,[190,186,178]);tree(x+.3,z-.27,.8,v)}}
+  if(p===1){roof(x-.07,z,.29,.3,.56,.3,[[52,100,160],[168,70,58],[66,70,82]][v%3]);}}
  else if(type==='shop'){shadow(x,z,.34,.26,up(.5));box(x,z-.04,.34,.24,0,up(.44),[236,232,224],{floors:p===1?1:0,cols:4,glass:1,door:1});
   if(p===1){box(x,z-.04,.36,.26,.44,.5,[[214,66,66],[38,132,190],[240,150,40]][v%3]);for(let k=0;k<6;k++)poly([[x-.34+k*.113,.31,z+.201],[x-.34+(k+1)*.113,.31,z+.201],[x-.34+(k+1)*.113,.22,z+.33],[x-.34+k*.113,.22,z+.33]],rgb(k%2?[250,250,250]:[214,66,66]));box(x-.1,z-.1,.07,.06,.5,.57,[170,176,184])}}
+ else if(type==='school'){shadow(x,z,.5,.26,up(.75));box(x,z-.1,.5,.24,0,up(.66),[240,200,104],{floors:p===1?3:0,cols:6,door:1});if(p===1){box(x,z-.1,.52,.26,.66,.72,[168,84,62]);box(x,z-.1,.014,.014,.72,1.05,[220,224,230]);box(x+.09,z-.1,.08,.008,.91,1.04,[214,66,66])}}
+ else if(type==='hospital'){shadow(x,z,.46,.3,up(1.2));box(x,z-.08,.46,.28,0,up(1.05),[244,248,252],{floors:p===1?4:0,cols:5,door:1});if(p===1){box(x,z-.08,.2,.22,1.05,1.24,[244,248,252]);box(x,z+.15,.04,.008,1.08,1.22,[220,50,50]);box(x,z+.15,.11,.009,1.13,1.17,[220,50,50])}}
  else if(type==='block'){shadow(x,z,.3,.26,up(1.7));box(x,z,.3,.26,0,up(1.6),[[222,166,138],[228,214,184],[176,190,210]][v%3],{floors:p===1?7:0,cols:3,balcony:1,door:1,top:.85});
   if(p===1){box(x,z,.32,.28,1.6,1.66,[120,110,110]);box(x-.12,z-.08,.09,.08,1.66,1.8,[150,150,158]);box(x+.14,z+.08,.05,.05,1.66,1.74,[196,200,208])}}
  else if(type==='tower'){shadow(x,z,.3,.3,up(2.6));box(x,z,.36,.36,0,up(.3),[214,218,224],{floors:p===1?1:0,cols:5,glass:1,door:1});const tc=[[58,112,160],[70,132,140],[92,104,150]][v%3];
   box(x,z,.27,.27,up(.3),up(1.9),tc,{floors:p===1?11:0,cols:3,glass:1});if(p===1){box(x,z,.2,.2,1.9,2.5,tc,{floors:4,cols:2,glass:1});box(x,z,.22,.22,2.5,2.55,[220,226,234]);box(x,z,.012,.012,2.55,3.05,[210,70,70]);if(night>.5||Date.now()%1200<600)box(x,z,.025,.025,3.05,3.1,[255,60,60])}}}
-function park(x,z){flat(x,z,.46,.46,.008,[126,196,100]);flat(x,z,.07,.46,.01,[222,208,170]);flat(x,z,.46,.07,.011,[222,208,170]);box(x,z,.14,.14,0,.06,[205,210,218]);flat(x,z,.11,.11,.065,[86,180,230]);box(x,z,.02,.02,.06,.17+Math.sin(Date.now()/200)*.03,[190,230,250])}
+function park(x,z){flat(x,z,.66,.66,.008,[126,196,100]);flat(x,z,.09,.66,.01,[222,208,170]);flat(x,z,.66,.09,.011,[222,208,170]);box(x,z,.2,.2,0,.06,[205,210,218]);flat(x,z,.16,.16,.065,[86,180,230]);box(x,z,.025,.025,.06,.2+Math.sin(Date.now()/200)*.04,[190,230,250])}
 const PARKTREES=[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]];
 function preview(k){const c=el('canvas',{width:192,height:176}),keep=[g,OX,OY,SC,yaw,cs,sn,dim,night,persp];
- g=c.getContext('2d');yaw=.7;cs=Math.cos(yaw);sn=Math.sin(yaw);dim=1;night=0;persp=0;const h=HEIGHT[k];SC=Math.min(190,190/(h*.8+.75));OX=96;OY=176-SC*.42;
- flat(0,0,.46,.46,0,[126,196,100]);if(k==='park'){park(0,0);PARKTREES.forEach(([a,b],i)=>tree(a,b,.9,i))}else building(0,0,k,0,1);
+ g=c.getContext('2d');yaw=.7;cs=Math.cos(yaw);sn=Math.sin(yaw);dim=1;night=0;persp=0;const h=HEIGHT[k],wide=k==='school'||k==='hospital'||k==='park';SC=Math.min(wide?140:190,190/(h*.8+.75));OX=96;OY=176-SC*.42;
+ flat(0,0,wide?.66:.46,wide?.66:.46,0,[126,196,100]);if(k==='park'){park(0,0);PARKTREES.forEach(([a,b],i)=>tree(a*1.6,b*1.6,.9,i))}else building(0,0,k,0,1);
  [g,OX,OY,SC,yaw,cs,sn,dim,night,persp]=keep;return c}
 // construction site: concrete floors, steel frame and a turning crane
 function site(x,z,c,p){const h=HEIGHT[c.type],now=Date.now();flat(x,z,.4,.4,.008,[190,160,120]);
@@ -158,11 +196,22 @@ function site(x,z,c,p){const h=HEIGHT[c.type],now=Date.now();flat(x,z,.4,.4,.008
  const top=h+.45;box(x+.4,z-.4,.028,.028,0,top,[246,186,28]);const ang=now/1400,dx=Math.cos(ang),dz=Math.sin(ang),arm=t=>[x+.4+dx*t,top,z-.4+dz*t];
  g.strokeStyle=rgb([246,186,28]);g.lineWidth=Math.max(2,SC*.025);g.beginPath();g.moveTo(...pr(...arm(-.2)));g.lineTo(...pr(...arm(.62)));g.stroke();
  g.strokeStyle='#333';g.lineWidth=1;g.beginPath();g.moveTo(...pr(...arm(.5)));g.lineTo(...pr(x+.4+dx*.5,top-.3-Math.sin(now/500)*.08,z-.4+dz*.5));g.stroke()}
+function fence(x,z,nx,nz){const r=.62,col=[238,232,214];
+ // the front side keeps an opening for the path
+ for(const u of nz===1?[-.42,.42]:[0]){const half=nz===1?.2:r;box(x+nx*r+(nz?u:0),z+nz*r,nx?.012:half,nx?r:.012,0,.085,col)}}
+function garage(x,z,v){flat(x+.42,z+.4,.14,.24,.012,[176,172,164]);shadow(x+.42,z+.02,.15,.18,.3);box(x+.42,z+.02,.15,.18,0,.25,[222,214,200],{top:.75});
+ if(.5*sn+cs>0&&cs>0)poly([[x+.31,0,z+.205],[x+.53,0,z+.205],[x+.53,.19,z+.205],[x+.31,.19,z+.205]],rgb([96,104,116]));
+ drawCar({axis:1,c:[[220,60,60],[40,100,200],[245,190,40]][v%3]},x+.42,z+.46)}
 function lot(x,z,k,c){const v=(k.charCodeAt(0)*5+k.charCodeAt(2)*3)%7;
- if(!c){if(v<3)for(let i=0;i<3;i++)tree(x+[-.24,.2,-.02][i],z+[-.18,.05,.27][i],.75+((v+i)%3)*.15,v+i);return}
+ if(!c){if(v<3)for(let i=0;i<3;i++)tree(x+[-.36,.32,-.03][i],z+[-.28,.08,.4][i],.75+((v+i)%3)*.15,v+i);return}
  const T=TYPES[c.type],left=c.ready-Date.now();if(left>0)return site(x,z,c,Math.max(.08,1-left/(T.t*1000)));
- if(c.type==='park'){park(x,z);return PARKTREES.forEach(([a,b],i)=>tree(x+a,z+b,.9,v+i))}
- building(x,z,c.type,v,1);if(c.type==='hut'||c.type==='shop')tree(x-.34,z-.3,.75,v)}
+ if(c.type==='park'){park(x,z);return PARKTREES.forEach(([a,b],i)=>tree(x+a*1.6,z+b*1.6,.9,v+i))}
+ const parts=[[0,0,()=>building(x,z,c.type,v,1)]];
+ if(c.type==='hut'||c.type==='villa'){flat(x,z,.62,.62,.008,[134,200,108]);flat(x,z+.45,.07,.24,.01,[222,208,170]);
+  for(const[nx,nz]of SIDES)parts.push([nx*.62,nz*.62,()=>fence(x,z,nx,nz)]);
+  parts.push([-.46,-.42,()=>tree(x-.46,z-.42,.85,v)]);if(!c.garage)parts.push([.44,-.4,()=>tree(x+.44,z-.4,.75,v+1)]);else parts.push([.42,.15,()=>garage(x,z,v)]);
+  if(c.pool){flat(x-.38,z+.38,.19,.17,.012,[230,234,238]);flat(x-.38,z+.38,.155,.135,.014,[70,180,235])}}
+ parts.sort((a,b)=>depth(a[0],a[1])-depth(b[0],b[1])).forEach(p=>p[2]())}
 const cells=()=>{const a=[],o=(S.size-1)/2;for(let i=0;i<S.size;i++)for(let j=0;j<S.size;j++)a.push({k:i+'_'+j,x:(i-o)*STEP,z:(j-o)*STEP});return a};
 const quad=(x,z,h,y=0)=>[[x-h,y,z-h],[x+h,y,z-h],[x+h,y,z+h],[x-h,y,z+h]];
 // traffic
@@ -184,29 +233,30 @@ function sign(x,y,z,t,bg){const[px,py]=pr(x,y,z);g.font='700 12px -apple-system,
 function draw(){
  const now=Date.now(),phase=(now/1000%120)/120;night=Math.max(0,Math.min(1,(phase-.68)*14))*Math.max(0,Math.min(1,(.98-phase)*14));dim=1-night*.48;
  document.body.style.background=night>.5?'linear-gradient(#0c1a3c,#2b3f6e)':'linear-gradient(#6fb6ea,#cfeaff)';
- cs=Math.cos(yaw);sn=Math.sin(yaw);persp=1;SC=Math.min(W,H*.6)/(S.size*STEP+2.2)*1.38*zoom;OX=W/2;OY=H*.43;g.clearRect(0,0,W,H);
+ cs=Math.cos(yaw);sn=Math.sin(yaw);persp=1;SC=Math.min(W,H*.6)/(S.size*STEP+2.2)*1.55*zoom;OX=W/2;OY=H*.43;g.clearRect(0,0,W,H);
  ground();
  const list=cells(),objs=[],far=S.size*STEP/2+.24;
- for(const{k,x,z}of list){const c=S.cells[k];flat(x,z,.56,.56,.004,[206,206,200]);flat(x,z,.49,.49,.006,c?[176,190,150]:[122,190,98]);
-  if(k===sel){flat(x,z,.56,.56,.007,[255,222,60]);flat(x,z,.46,.46,.008,[150,205,100])}
+ for(const{k,x,z}of list){const c=S.cells[k];flat(x,z,.73,.73,.004,[206,206,200]);flat(x,z,.66,.66,.006,c?[176,190,150]:[122,190,98]);
+  if(k===sel){flat(x,z,.73,.73,.007,[255,222,60]);flat(x,z,.63,.63,.0075,[150,205,100])}
   objs.push({d:depth(x,z),f:()=>lot(x,z,k,c)})}
  for(let i=0;i<34;i++){const t=(i%9)/8*2-1,side=i%3,f=far+.35+(i%4)*.3;const[x,z]=side===0?[t*far*1.2,f]:side===1?[f,t*far]:[-f,t*far];objs.push({d:depth(x,z),f:()=>tree(x,z,.8+(i%3)*.18,i)})}
  for(const car of CARS){const[x,z]=carAt(car,now);objs.push({d:depth(x,z),f:()=>drawCar(car,x,z)})}
  objs.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
  for(const{k,x,z}of list){const c=S.cells[k];if(!c)continue;const y=HEIGHT[c.type]+.28,left=Math.ceil((c.ready-now)/1000);
-  if(left>0)sign(x,y+.3,z,'🏗️ '+left+' վրկ','#d97706');else if(c.state==='rent')sign(x,y,z,'🔑 +'+Math.round(TYPES[c.type].rent/100)/10+'k','#15803d');else if(c.state==='sold')sign(x,y,z,'✓ Վաճառված','#475569')}
+  if(left>0)sign(x,y+.3,z,'🏗️ '+left+' վրկ','#d97706');else if(c.state==='rent')sign(x,y,z,'🔑 +'+Math.round((c.rent||TYPES[c.type].rent)/100)/10+'k','#15803d');else if(c.state==='offer')sign(x,y+Math.sin(now/180)*.05,z,'💬 Հաճախորդ','#dc2626');else if(c.state==='listed')sign(x,y,z,c.mode==='sale'?'📢 Վաճառվում է':'📢 Վարձով','#2563eb');else if(c.state==='sold')sign(x,y,z,'✓ Վաճառված','#475569')}
 }
 function inside([px,py],pts){let r=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[a,b]=pts[i],[c,d]=pts[j];if(b>py!==d>py&&px<(c-a)*(py-b)/(d-b)+a)r=!r}return r}
 function pick(p){
  for(const{k,x,z}of cells().sort((a,b)=>depth(b.x,b.z)-depth(a.x,a.z))){const c=S.cells[k],top=c?HEIGHT[c.type]:0;
-  for(let y=top;y>=0;y-=.08)if(inside(p,quad(x,z,y?.34:.5,y).map(q=>pr(...q))))return k}
+  for(let y=top;y>=0;y-=.08)if(inside(p,quad(x,z,y?.34:.7,y).map(q=>pr(...q))))return k}
  return null}
 const pts=new Map();let moved=0,pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pinch=0};
 cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0];moved+=Math.abs(dx)+Math.abs(e.clientY-p[1]);pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pts.size===1)yaw+=dx*.008;else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=Math.min(2.5,Math.max(.6,zoom*d/pinch));pinch=d;moved=99}};
+ if(pts.size===1)yaw+=dx*.008;else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=Math.min(3.2,Math.max(.6,zoom*d/pinch));pinch=d;moved=99}};
 cv.onpointerup=e=>{pts.delete(e.pointerId);pinch=0;if(!pts.size&&moved<10){sel=pick([e.clientX,e.clientY]);panel()}};
 cv.onpointercancel=e=>pts.delete(e.pointerId);
-$('zoom').onclick=e=>{const d=e.target.dataset;if(d.z)zoom=Math.min(2.5,Math.max(.6,zoom*d.z));if(d.r)yaw+=Math.PI/4};
-panel();(function loop(){draw();panel();requestAnimationFrame(loop)})();
+$('zoom').onclick=e=>{const d=e.target.dataset;if(d.z)zoom=Math.min(3.2,Math.max(.6,zoom*d.z));if(d.r)yaw+=Math.PI/4};
+function grow(){const st=stage();if(st>(S.stage||0)){S.stage=st;save();toast('🎉 Դարձաք '+STAGES[st][0]+'․ '+STAGES[st][2]);beep(523,659,784,1046)}}
+panel();(function loop(){visitors();grow();draw();panel();requestAnimationFrame(loop)})();
 </script></body></html>
