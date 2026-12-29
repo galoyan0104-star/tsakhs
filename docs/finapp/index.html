@@ -152,7 +152,7 @@ function keypad(){let type='expense',amount='',category=null,from=1,to=2;
  render()}
 // read amount, direction, shop and card from a bank notification
 function parse(raw){const s=raw.replace(/\u00a0/g,' ').trim(),low=s.toLowerCase();
- const num='(\\d{1,3}(?:[ ,]\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)',cur='(?:amd|դրամ|֏|др\\.?|драм)';
+ const num='(\\d{1,3}(?:[ ,]\\d{3})+(?:[.,]\\d{1,2}(?!\\d))?|\\d+(?:[.,]\\d{1,2})?)',cur='(?:amd|դրամ|֏|др\\.?|драм)';
  // skip a figure that is the remaining balance
  const hits=[...s.matchAll(new RegExp(num+'\\s*'+cur+'|'+cur+'\\s*'+num,'gi'))].filter(m=>!/(մնացորդ|հասանելի|mnacord[a-z]*|mnac|hasaneli|баланс|остаток|доступно|balance|available)[^\d]{0,12}$/i.test(s.slice(0,m.index)));
  const m=hits[0];if(!m)return null;let v=(m[1]||m[2]).replace(/ /g,'');v=/,\d{1,2}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'');
@@ -164,8 +164,39 @@ function parse(raw){const s=raw.replace(/\u00a0/g,' ').trim(),low=s.toLowerCase(
  const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?: [A-Z0-9][A-Z0-9&'.\-]*)*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|ATM|VCHARUM|MUTQ|MUTK|QART|MNACORD\w*|KANXIKACUM|PURCHASE|PAYMENT|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
  return{amount:+v,type:atm?'transfer':income?'income':'expense',last4,merchant:atm?'':place||names[0]||(rule?rule.key.trim():''),cat:rule&&cat(rule.cat)?.type===(income?'income':'expense')?rule.cat:null}}
 function hash(t){let n=2166136261;for(const c of t.toLowerCase().replace(/\s+/g,' ').trim())n=Math.imul(n^c.codePointAt(0),16777619);return(n>>>0).toString(36)}
+// Text copied from a list of transactions (Apple Wallet screenshot via Live Text)
+function parseList(raw,now=new Date()){
+ let lines=raw.replace(/[\u00a0\u202f]/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
+ const title=lines.findIndex(l=>/транзакц|transactions|գործարք/i.test(l));if(title>=0)lines=lines.slice(title+1);
+ const when=/назад|ago$|вчера|yesterday|сегодня|today|понедельник|вторник|^сред[ау]|четверг|пятниц|суббот|воскресен|^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/i,place=/армени|armenia|հայաստան/i;
+ if(!lines.some(l=>when.test(l)||place.test(l)))return[];
+ const names=[],amounts=[],dates=[];
+ for(let l of lines){
+  if(when.test(l)){dates.push(l);continue}if(place.test(l)||/•/.test(l))continue;
+  const m=l.match(/([-−+]?)\s?(\d{1,3}(?: \d{3})*|\d+)[,.](\d{2})(?!\d)\s*\S{0,2}(?:\s*[>›])?$/);
+  if(m){amounts.push({n:+(m[2].replace(/ /g,'')+'.'+m[3]),income:m[1]==='+'});l=l.slice(0,m.index)}
+  l=l.replace(/[>›]+$/,'').trim();if((l.match(/\p{L}/gu)||[]).length>=3)names.push(l)}
+ if(!amounts.length||names.length!==amounts.length)return[];
+ const days=['воскресен','понедельник','вторник','сред','четверг','пятниц','суббот'];
+ const date=t=>{const d=new Date(now);if(!t)return d;const n=+(t.match(/\d+/)?.[0]||1);let m;
+  if(/вчера|yesterday/i.test(t))d.setDate(d.getDate()-1);
+  else if(m=t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/))return new Date(m[3].length===2?2000+ +m[3]:+m[3],m[2]-1,+m[1],12);
+  else if(/час|hour/i.test(t))d.setHours(d.getHours()-n);else if(/мин|min/i.test(t))d.setMinutes(d.getMinutes()-n);
+  else if(/дн|день|day/i.test(t))d.setDate(d.getDate()-n);
+  else{const w=days.findIndex(x=>t.toLowerCase().includes(x));if(w>=0)d.setDate(d.getDate()-((d.getDay()-w+7)%7||7))}
+  return d};
+ const seen={};
+ return amounts.map((a,i)=>{const d=date(dates[i]),base=[names[i].toLowerCase(),a.n,d.getFullYear(),d.getMonth(),d.getDate()].join('|');seen[base]=(seen[base]||0)+1;
+  return{merchant:names[i].slice(0,60),amount:a.n,type:a.income?'income':'expense',at:d.getTime(),hash:'w'+hash(base+'|'+seen[base])}})}
+function listSheet(list,raw){const last4=D.accounts.find(a=>a.last4&&raw.includes(a.last4)),account=accounts((last4||D.accounts.find(a=>a.type!=='cash')||D.accounts[0]).id);
+ const rows=list.map(t=>{const old=D.tx.some(x=>x.hash===t.hash),check=h('input',{type:'checkbox',checked:!old,disabled:old,style:'width:22px;height:22px;flex:none'});
+  return{t,check,el:h('label',{className:'row'},check,h('span',{className:'grow',textContent:t.merchant+(old?' (արդեն կա)':'')}),h('strong',{textContent:money(t.amount)}))}});
+ sheet(h('h1',{textContent:'Գտնվեց '+list.length+' գործարք'}),account,h('div',{className:'card'},rows.map(r=>r.el)),btn('Գրանցել նշվածները',()=>{const pick=rows.filter(r=>r.check.checked);if(!pick.length)return toast('Նոր գործարք չկա');close();
+  for(const{t}of pick){const low=t.merchant.toLowerCase(),rule=D.rules.find(r=>low.includes(r.key));
+   D.tx.push({id:D.next++,type:t.type,amount:t.amount,account:+account.value,cat:rule&&cat(rule.cat)?.type===t.type?rule.cat:null,merchant:t.merchant,note:'',source:'auto',raw:'',hash:t.hash,at:t.at})}
+  D.tx.sort((a,b)=>a.at-b.at);save();draw();toast('Գրանցվեց '+pick.length)},'main'))}
 function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրեք ծանուցման կամ SMS-ի տեքստը'});
- const read=()=>{const raw=box.value.trim(),p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
+ const read=()=>{const raw=box.value.trim(),list=parseList(raw);if(list.length){close();return listSheet(list,raw)}const p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
   const key=hash(raw);if(D.tx.some(t=>t.hash===key))return toast('Այս ծանուցումն արդեն գրանցված է');
   const guess=D.accounts.find(a=>p.last4&&a.last4===p.last4)||D.accounts.find(a=>a.type!=='cash')||D.accounts[0];
   const amount=h('input',{type:'number',inputMode:'decimal',value:p.amount}),type=select([['expense','Ծախս'],['income','Եկամուտ'],['transfer','Փոխանցում (օր.՝ կանխիկացում)']],p.type),account=accounts(guess.id),shop=h('input',{value:p.merchant,placeholder:'Խանութ / ուղարկող',maxLength:60});
