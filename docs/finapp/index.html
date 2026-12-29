@@ -31,9 +31,9 @@ nav .plus{width:58px;height:58px;border-radius:29px;background:var(--acc);color:
 dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;border-radius:24px 24px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}
 .amount{font-size:38px;font-weight:800;text-align:center;padding:6px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pad button{font-size:22px;padding:9px}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.cats button{font-size:11px;padding:7px 2px;font-weight:500}.cats i{display:block;font-style:normal;font-size:22px}.cats button[aria-pressed=true]{background:var(--acc);color:#fff}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.cats button{font-size:11px;padding:7px 2px;font-weight:500}.cats i{display:block;font-style:normal;font-size:22px}.cats button[aria-pressed=true]{background:#4f46e524;border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc);font-weight:700}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#12162bf0;color:#fff;border-radius:12px;padding:10px 16px;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
-.ic{display:inline-flex;width:22px;height:22px}.ic svg,.ic img{width:100%;height:100%;object-fit:contain}.ico .ic img{width:100%}
+.ic{display:inline-flex;width:22px;height:22px}.ic svg,.ic img{width:100%;height:100%;object-fit:contain}.ico .ic.pic{width:36px;height:36px}.cats .ic.pic{width:40px;height:40px}.ico:has(.pic){width:46px;height:46px}
 </style></head><body>
 <main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div>
 <script>
@@ -41,9 +41,9 @@ const KEY='finapp1';
 const ICONS={food:'M3 4h2l2.4 11h10.2L20 7H6M9 20a1 1 0 1 0 .01 0M17 20a1 1 0 1 0 .01 0',taxi:'M5 16v3M19 16v3M3 16v-4l2-5h14l2 5v4zM3 12h18M7 14h.01M17 14h.01M9 7V4h6v3',utility:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',clothes:'M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 3-7 3-8 0z',fun:'M4 5h16v14H4zM10 9l5 3-5 3z',cafe:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3',other:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',salary:'M3 8h18v12H3zM9 8V5h6v3M3 13h18',income:'M12 3a9 9 0 1 0 .01 0M12 17V7M8 11l4-4 4 4',card:'M3 6h18v12H3zM3 10h18M7 15h4',wallet:'M4 7h15v13H4a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h12v3M15 13.5h4',cash:'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 .01 0',transfer:'M4 8h14l-4-4M20 16H6l4 4',unknown:'M12 3a9 9 0 1 0 .01 0M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',history:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',analytics:'M5 20v-8M12 20V4M19 20v-6M3 20h18'};
 const CATIC={10:'food',11:'taxi',12:'utility',13:'health',14:'clothes',15:'fun',16:'cafe',17:'other',20:'salary',21:'income'};
 // Put a file name (without .png) here once the picture is in icons/
-const IMG=[];
-function ic(n,cls='ic'){const e=document.createElement('span');e.className=cls;
- if(IMG.includes(n)){const i=document.createElement('img');i.src='icons/'+n+'.png';i.alt='';e.append(i)}
+const IMG='food taxi utility health clothes fun cafe other salary income card wallet cash transfer unknown'.split(' ');
+function ic(n,line){const e=document.createElement('span');e.className='ic';
+ if(!line&&IMG.includes(n)){const i=document.createElement('img');i.src='icons/'+n+'.png';i.alt='';e.classList.add('pic');e.append(i)}
  else e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(ICONS[n]||ICONS.other)+'"/></svg>';
  return e}
 const catIc=c=>CATIC[c.id]||'other';
@@ -188,6 +188,6 @@ function ruleSheet(){const k=h('input',{placeholder:'Բառ (օր.՝ sas)',maxLe
 
 const PAGES={home:['home','Գլխավոր',home],history:['history','Պատմություն',history],add:null,analytics:['analytics','Վերլուծ.',analytics],settings:['wallet','Հաշիվներ',settings]};
 function draw(){$('view').replaceChildren(...PAGES[page][2]().flat(2).filter(Boolean));
- $('nav').replaceChildren(...Object.entries(PAGES).map(([k,v])=>{if(!v)return btn('+',keypad,'plus');const b=h('button',{type:'button',onclick:()=>{page=k;draw();scrollTo(0,0)}},h('i',{},ic(v[0])),v[1]);if(k===page)b.setAttribute('aria-current','page');return b}))}
+ $('nav').replaceChildren(...Object.entries(PAGES).map(([k,v])=>{if(!v)return btn('+',keypad,'plus');const b=h('button',{type:'button',onclick:()=>{page=k;draw();scrollTo(0,0)}},h('i',{},ic(v[0],true)),v[1]);if(k===page)b.setAttribute('aria-current','page');return b}))}
 draw();
 </script></body></html>
