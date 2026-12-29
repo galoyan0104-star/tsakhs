@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hy"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinApp">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><title>FinApp</title>
+<style>
+:root{--bg:#f3f4fa;--card:#fff;--ink:#12162b;--mute:#6b7190;--line:#e7e9f3;--acc:#4f46e5;--in:#0e9f6e;--out:#e02424;--warn:#d99a00}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#161c33;--ink:#eef0fb;--mute:#959bbd;--line:#262e4d;--acc:#7c74ff}}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 14px 110px}
+h1{font-size:24px;margin-bottom:12px}h3{font-size:13px;color:var(--mute);text-transform:uppercase;margin:18px 4px 8px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 2px 10px #0000000d}
+.hero{background:linear-gradient(135deg,#1e1b4b,#4338ca 60%,#6d5ff5);color:#fff;padding:20px}.hero small{opacity:.75}.hero b{display:block;font-size:36px;margin:4px 0 14px}
+.two,.three{display:grid;gap:8px;grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr 1fr 1fr;margin-bottom:10px}.three .card{padding:10px;margin:0}.three b{font-size:14px;display:block;margin-top:4px}
+.two div{background:#ffffff1f;border-radius:12px;padding:8px 10px;font-weight:700}.two small{display:block;font-weight:400}
+.mute{color:var(--mute);font-size:13px}.in{color:var(--in)}.out{color:var(--out)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 2px}.bar i{display:block;height:100%}
+button,input,select,textarea{font-size:16px;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px}
+button{font-weight:600;cursor:pointer}button.main{width:100%;background:var(--acc);border-color:var(--acc);color:#fff;margin-top:8px}
+input,select,textarea{width:100%;margin-bottom:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}.chips button{flex:none;border-radius:20px;padding:8px 13px;font-size:14px}.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tx{display:flex;gap:11px;align-items:center;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:0;border-radius:14px;font-weight:400}
+.ico{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.tag{font-size:10px;border-radius:6px;padding:1px 5px;background:var(--line);color:var(--mute);margin-left:4px}
+.donut{width:190px;height:190px;border-radius:50%;margin:6px auto 14px;display:flex;align-items:center;justify-content:center}.donut span{width:126px;height:126px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;text-align:center}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{border:0;background:none;font-size:11px;color:var(--mute);padding:4px 0}nav button i{display:block;font-style:normal;font-size:21px}nav button[aria-current]{color:var(--acc)}
+nav .plus{width:58px;height:58px;border-radius:29px;background:var(--acc);color:#fff;font-size:32px;margin:-24px auto 0;box-shadow:0 6px 18px #4f46e577}
+dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;border-radius:24px 24px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}
+.amount{font-size:38px;font-weight:800;text-align:center;padding:6px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pad button{font-size:22px;padding:9px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.cats button{font-size:11px;padding:7px 2px;font-weight:500}.cats i{display:block;font-style:normal;font-size:22px}.cats button[aria-pressed=true]{background:var(--acc);color:#fff}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#12162bf0;color:#fff;border-radius:12px;padding:10px 16px;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
+</style></head><body>
+<main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div>
+<script>
+const KEY='finapp1';
+const CAT=(id,name,type,icon,color)=>({id,name,type,icon,color,limit:0});
+const fresh=()=>({next:100,
+ accounts:[{id:1,name:'Կանխիկ',type:'cash',opening:0,last4:''},{id:2,name:'Քարտ',type:'card',opening:0,last4:''}],
+ cats:[CAT(10,'Սնունդ','expense','🛒','#f59e0b'),CAT(11,'Տաքսի','expense','🚕','#eab308'),CAT(12,'Կոմունալ','expense','💡','#0ea5e9'),CAT(13,'Առողջություն','expense','💊','#ef4444'),CAT(14,'Հագուստ','expense','👕','#8b5cf6'),CAT(15,'Ժամանց','expense','🎬','#ec4899'),CAT(16,'Սրճարան','expense','☕','#a16207'),CAT(17,'Այլ','expense','📦','#64748b'),
+  CAT(20,'Աշխատավարձ','income','💼','#10b981'),CAT(21,'Այլ եկամուտ','income','💰','#14b8a6')],
+ tx:[],rules:[{key:'sas',cat:10},{key:'yerevan city',cat:10},{key:'nor zovq',cat:10},{key:'yandex',cat:11},{key:'gg ',cat:11}]});
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}D=D&&D.tx?D:fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Չհաջողվեց պահել')}};
+const $=id=>document.getElementById(id),money=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' ֏';
+function h(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.flat().filter(k=>k!=null&&k!==false&&k!==''));return e}
+const btn=(t,fn,cls)=>h('button',{textContent:t,onclick:fn,className:cls||'',type:'button'});
+const text=(t,cls)=>h('div',{textContent:t,className:cls||''});
+function toast(t){const e=$('toast');e.textContent=t;try{e.hidePopover();e.showPopover()}catch(x){}e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>e.style.opacity=0,2600)}
+const acc=id=>D.accounts.find(a=>a.id===id),cat=id=>D.cats.find(c=>c.id===id);
+const balance=a=>a.opening+D.tx.reduce((s,t)=>s+(t.account===a.id?(t.type==='income'?t.amount:-t.amount):0)+(t.type==='transfer'&&t.to===a.id?t.amount:0),0);
+const sameMonth=t=>new Date(t.at).toDateString().slice(4,7)===new Date().toDateString().slice(4,7)&&new Date(t.at).getFullYear()===new Date().getFullYear();
+const sum=list=>list.reduce((s,t)=>s+t.amount,0);
+const month=type=>D.tx.filter(t=>t.type===type&&sameMonth(t));
+const spentOn=id=>sum(month('expense').filter(t=>t.cat===id));
+// what can still be spent today: the month's room (limits, or income) spread over the days left
+function today(){const now=new Date(),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
+ const limits=D.cats.reduce((s,c)=>s+(c.type==='expense'?c.limit:0),0),income=sum(month('income'));
+ const room=limits||income;if(!room)return null;
+ const spentToday=sum(month('expense').filter(t=>new Date(t.at).toDateString()===now.toDateString()));
+ const spentBefore=sum(month('expense').filter(t=>!limits||cat(t.cat)?.limit))-spentToday;
+ const daily=Math.max(0,room-spentBefore)/left;return{daily,left:daily-spentToday,used:daily?Math.min(1,spentToday/daily):1}}
+function limitCheck(id,before){const c=cat(id);if(!c?.limit)return;const now=spentOn(id);
+ if(before<c.limit&&now>=c.limit)toast('🔴 '+c.name+'՝ սահմանաչափը լրացավ');else if(before<c.limit*.8&&now>=c.limit*.8)toast('🟡 '+c.name+'՝ սահմանաչափի 80%-ը ծախսվեց')}
+function addTx(t){const before=t.cat?spentOn(t.cat):0;D.tx.push({id:D.next++,...t});save();draw();toast('Պահվեց ✓');if(t.cat&&t.type==='expense')limitCheck(t.cat,before)}
+
+/* ---------- screens ---------- */
+let page='home',filter='all',query='';
+function chips(opts,value,set){return h('div',{className:'chips'},opts.map(([v,l])=>{const b=btn(l,()=>set(v));b.setAttribute('aria-pressed',v===value);return b}))}
+function txRow(t){const c=cat(t.cat),a=acc(t.account),transfer=t.type==='transfer';
+ const b=h('button',{type:'button',className:'card tx',onclick:()=>txSheet(t)},
+  h('span',{className:'ico',textContent:transfer?'🔁':c?c.icon:'❔'}),
+  h('div',{className:'grow'},h('strong',{textContent:t.merchant||(transfer?'Փոխանցում':c?.name||'Չդասակարգված')}),
+   h('div',{className:'mute'},(c?c.name+' · ':'')+(a?.name||'')+(transfer?' → '+(acc(t.to)?.name||''):''),h('span',{className:'tag',textContent:t.source==='auto'?'📩 ծանուցում':'✍️ ձեռքով'}))),
+  h('strong',{textContent:(t.type==='income'?'+':transfer?'':'−')+money(t.amount),className:t.type==='income'?'in':transfer?'mute':''}));
+ if(c)b.firstChild.style.background=c.color+'2e';return b}
+function pending(){const list=D.tx.filter(t=>!t.cat&&t.type!=='transfer');if(!list.length)return[];
+ return[h('h3',{textContent:'🆕 Չբաշխված ('+list.length+')'}),list.map(t=>h('div',{className:'card'},
+  h('div',{className:'row'},h('strong',{textContent:t.merchant||'Անհայտ'}),h('strong',{textContent:money(t.amount)})),text('Ընտրեք կատեգորիան, ծրագիրը կհիշի','mute'),
+  chips(D.cats.filter(c=>c.type===t.type).map(c=>[c.id,c.icon+' '+c.name]),null,id=>{const before=spentOn(id);t.cat=id;const key=(t.merchant||'').trim().toLowerCase();
+   if(key.length>2){D.rules=D.rules.filter(r=>r.key!==key);D.rules.push({key,cat:id});D.tx.forEach(x=>{if(!x.cat&&x.type===t.type&&(x.merchant||'').trim().toLowerCase()===key)x.cat=id})}
+   save();draw();if(t.type==='expense')limitCheck(id,before)})))]}
+function home(){
+ const total=D.accounts.reduce((s,a)=>s+balance(a),0),cash=D.accounts.filter(a=>a.type==='cash').reduce((s,a)=>s+balance(a),0);
+ const inc=sum(month('income')),exp=sum(month('expense')),t=today(),last=[...D.tx].sort((a,b)=>b.at-a.at).slice(0,5);
+ const stat=(l,v,cls)=>h('div',{className:'card'},text(l,'mute'),h('b',{textContent:money(v),className:cls}));
+ let day;if(t){const bar=h('i');bar.style.width=t.used*100+'%';bar.style.background=t.left<0?'var(--out)':t.used>.8?'var(--warn)':'var(--in)';
+  day=h('div',{className:'card'},h('div',{className:'row'},h('span',{textContent:t.left<0?'Այսօր անցել եք':'Այսօր մնացել է'}),h('strong',{textContent:money(Math.abs(t.left)),className:t.left<0?'out':'in'})),h('div',{className:'bar'},bar),text('Օրական՝ '+money(t.daily),'mute'))}
+ else day=h('div',{className:'card mute',textContent:'Օրական անվտանգ գումարը տեսնելու համար ավելացրեք եկամուտ կամ սահմանաչափ'});
+ return[h('h1',{textContent:'FinApp'}),
+  h('div',{className:'card hero'},h('small',{textContent:'Ընդհանուր բալանս'}),h('b',{textContent:money(total)}),h('div',{className:'two'},h('div',{},h('small',{textContent:'💳 Քարտեր / դրամապանակներ'}),money(total-cash)),h('div',{},h('small',{textContent:'💵 Կանխիկ'}),money(cash)))),
+  h('div',{className:'three'},stat('Եկամուտ',inc,'in'),stat('Ծախս',exp,'out'),stat('Մնացորդ',inc-exp,inc<exp?'out':'')),
+  day,btn('📩 Ավելացնել բանկի ծանուցումից',pasteSheet,'main'),pending(),
+  h('h3',{textContent:'Վերջին գործարքները'}),last.length?last.map(txRow):h('div',{className:'card mute',textContent:'Դեռ գործարք չկա։ Սեղմեք +'})]}
+function history(){
+ const list=h('div');
+ const fill=()=>{const q=query.toLowerCase();const found=D.tx.filter(t=>filter==='all'||(filter==='cards'?acc(t.account)?.type!=='cash':filter==='cash'?acc(t.account)?.type==='cash':t.type===filter))
+   .filter(t=>!q||[t.merchant,t.note,cat(t.cat)?.name,acc(t.account)?.name].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.at-a.at);
+  const out=[];let day='';const now=new Date(),y=new Date(Date.now()-864e5);
+  for(const t of found){const d=new Date(t.at),k=d.toDateString();if(k!==day){day=k;out.push(h('h3',{textContent:k===now.toDateString()?'Այսօր':k===y.toDateString()?'Երեկ':d.toLocaleDateString('hy-AM',{day:'numeric',month:'long'})}))}out.push(txRow(t))}
+  list.replaceChildren(...(out.length?out:[h('div',{className:'card mute',textContent:'Ոչինչ չգտնվեց'})]))};
+ fill();
+ return[h('h1',{textContent:'Պատմություն'}),chips([['all','Բոլորը'],['cards','Քարտեր'],['cash','Կանխիկ'],['income','Եկամուտ'],['expense','Ծախս']],filter,v=>{filter=v;draw()}),
+  h('input',{type:'search',placeholder:'Որոնել (օր.՝ Yerevan City)',value:query,oninput:e=>{query=e.target.value;fill()}}),pending(),list]}
+function analytics(){
+ const exp=D.cats.filter(c=>c.type==='expense').map(c=>({c,v:spentOn(c.id)})),used=exp.filter(x=>x.v).sort((a,b)=>b.v-a.v),total=sum(month('expense'));
+ let from=0;const donut=h('div',{className:'donut'},h('span',{textContent:money(total)}));
+ donut.style.background=used.length?'conic-gradient('+[...used.map(x=>({v:x.v,color:x.c.color})),{v:total-used.reduce((s,x)=>s+x.v,0),color:'#cbd0e0'}].map(x=>{const a=from;from+=x.v/total*100;return x.color+' '+a+'% '+from+'%'}).join(',')+')':'var(--line)';
+ return[h('h1',{textContent:'Վերլուծություն'}),h('div',{className:'card'},donut,used.map(({c,v})=>h('div',{className:'row'},h('span',{textContent:c.icon+' '+c.name}),h('span',{textContent:money(v)+' · '+Math.round(v/total*100)+'%'}))),used.length?'':text('Այս ամիս ծախս չկա','mute')),
+  h('h3',{textContent:'Ամսական սահմանաչափեր'}),exp.map(({c,v})=>{const p=c.limit?v/c.limit:0,bar=h('i');bar.style.width=Math.min(100,p*100)+'%';bar.style.background=p>=1?'var(--out)':p>=.8?'var(--warn)':'var(--in)';
+   return h('button',{type:'button',className:'card tx',onclick:()=>limitSheet(c)},h('span',{className:'ico',textContent:c.icon}),h('div',{className:'grow'},h('div',{className:'row'},h('strong',{textContent:c.name}),h('span',{className:p>=1?'out':'mute',textContent:c.limit?money(v)+' / '+money(c.limit):'դնել սահման'})),c.limit?h('div',{className:'bar'},bar):''))})]}
+function settings(){
+ return[h('h1',{textContent:'Հաշիվներ'}),D.accounts.map(a=>h('button',{type:'button',className:'card tx',onclick:()=>accountSheet(a)},h('span',{className:'ico',textContent:a.type==='cash'?'💵':a.type==='wallet'?'👛':'💳'}),h('div',{className:'grow'},h('strong',{textContent:a.name}),text(a.last4?'•••• '+a.last4:a.type==='cash'?'Ձեռքով':'Հաշիվ','mute')),h('strong',{textContent:money(balance(a))}))),
+  btn('➕ Նոր հաշիվ',()=>accountSheet(),'main'),
+  h('h3',{textContent:'Ավտոմատ կանոններ (բառ → կատեգորիա)'}),h('div',{className:'card'},D.rules.map(r=>h('div',{className:'row'},h('span',{textContent:r.key+' → '+(cat(r.cat)?.name||'?')}),btn('✕',()=>{D.rules=D.rules.filter(x=>x!==r);save();draw()}))),btn('➕ Նոր կանոն',ruleSheet,'main')),
+  h('h3',{textContent:'Պահեստավորում'}),h('div',{className:'card'},text('Տվյալները պահվում են միայն այս հեռախոսում։ Ժամանակ առ ժամանակ պատճենեք։','mute'),btn('⬇️ Պահուստային պատճեն (JSON)',()=>download('finapp-backup.json',JSON.stringify(D),'application/json'),'main'),btn('📊 Արտահանել CSV',csv,'main'),btn('⬆️ Վերականգնել',restore,'main'),btn('🗑 Ջնջել բոլոր տվյալները',()=>{if(confirm('Ջնջե՞լ բոլոր տվյալները')){D=fresh();save();draw()}},'main'))]}
+function download(name,data,type){h('a',{href:URL.createObjectURL(new Blob([data],{type})),download:name}).click()}
+function csv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ download('finapp.csv','\ufeff'+[['Ամսաթիվ','Տեսակ','Գումար','Հաշիվ','Կատեգորիա','Խանութ','Նշում'],...D.tx.map(t=>[new Date(t.at).toLocaleDateString('hy-AM'),t.type,t.amount,acc(t.account)?.name,cat(t.cat)?.name,t.merchant,t.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
+function restore(){const i=h('input',{type:'file',accept:'.json,application/json'});i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());
+ if(![d.accounts,d.cats,d.tx,d.rules].every(Array.isArray)||!d.tx.every(t=>t.amount>0&&isFinite(t.amount))||!d.accounts.length)throw 0;
+ if(confirm('Փոխարինե՞լ ներկայիս տվյալները')){D=d;save();draw();toast('Վերականգնվեց ✓')}}catch(e){toast('Սա FinApp-ի պատճեն չէ')}};i.click()}
+
+/* ---------- sheets ---------- */
+const sheet=(...kids)=>{const d=$('sheet');d.replaceChildren(...kids.flat().filter(Boolean),btn('Փակել',()=>d.close(),'main'));if(!d.open)d.showModal();d.scrollTop=0};
+const close=()=>$('sheet').close();
+const select=(list,value)=>{const s=h('select',{},list.map(([v,l])=>h('option',{value:v,textContent:l})));if(value!=null)s.value=value;return s};
+const accounts=v=>select(D.accounts.map(a=>[a.id,a.name]),v);
+function keypad(){let type='expense',amount='',category=null,from=1,to=2;
+ function render(){const cats=D.cats.filter(c=>c.type===type);if(!cats.some(c=>c.id===category))category=cats[0]?.id??null;
+  const show=h('div',{className:'amount',textContent:(+amount||0).toLocaleString('en-US')+' ֏'});
+  const press=k=>{amount=k==='⌫'?amount.slice(0,-1):(amount+k).replace(/^0+/,'').slice(0,9);show.textContent=(+amount||0).toLocaleString('en-US')+' ֏'};
+  const a=accounts(from),b=accounts(to);a.onchange=()=>from=+a.value;b.onchange=()=>to=+b.value;
+  sheet(chips([['expense','➖ Ծախս'],['income','➕ Եկամուտ'],['transfer','🔁 Փոխանցում']],type,v=>{type=v;render()}),show,
+   type==='transfer'?[text('Որտեղից','mute'),a,text('Ուր','mute'),b]:[h('div',{className:'cats'},cats.map(c=>{const e=h('button',{type:'button',onclick:()=>{category=c.id;render()}},h('i',{textContent:c.icon}),c.name);e.setAttribute('aria-pressed',c.id===category);return e})),a],
+   h('div',{className:'pad'},['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k=>btn(k,()=>press(k)))),
+   btn('Պահպանել',()=>{const n=+amount;if(!n)return toast('Գրեք գումարը');if(type==='transfer'&&from===to)return toast('Ընտրեք տարբեր հաշիվներ');
+    close();addTx({type,amount:n,account:from,to:type==='transfer'?to:null,cat:type==='transfer'?null:category,merchant:'',note:'',source:'manual',at:Date.now()})},'main'))}
+ render()}
+// read amount, direction, shop and card from a bank notification
+function parse(raw){const s=raw.replace(/\u00a0/g,' ').trim(),low=s.toLowerCase();
+ const num='(\\d{1,3}(?:[ ,]\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)',cur='(?:amd|դրամ|֏|др\\.?|драм)';
+ // skip a figure that is the remaining balance
+ const hits=[...s.matchAll(new RegExp(num+'\\s*'+cur+'|'+cur+'\\s*'+num,'gi'))].filter(m=>!/(մնացորդ|հասանելի|баланс|остаток|доступно|balance|available)[^\d]{0,12}$/i.test(s.slice(0,m.index)));
+ const m=hits[0];if(!m)return null;let v=(m[1]||m[2]).replace(/ /g,'');v=/,\d{1,2}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'');
+ const income=/(մուտք(?!ագր)|ստացվ|ստացաք|համալր|աշխատավարձ|зачисл|поступ|пополн|получен|credited|incoming|received|deposit|salary)/i.test(low);
+ const last4=s.match(/(?:\*+|•+|x{2,}|քարտ\s*№?\s*)\s*(\d{4})\b/i)?.[1]||'';
+ const rule=D.rules.find(r=>low.includes(r.key));
+ const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?: [A-Z0-9][A-Z0-9&'.\-]*)*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
+ return{amount:+v,type:income?'income':'expense',last4,merchant:names[0]||(rule?rule.key.trim():''),cat:rule&&cat(rule.cat)?.type===(income?'income':'expense')?rule.cat:null}}
+function hash(t){let n=2166136261;for(const c of t.toLowerCase().replace(/\s+/g,' ').trim())n=Math.imul(n^c.codePointAt(0),16777619);return(n>>>0).toString(36)}
+function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրեք ծանուցման կամ SMS-ի տեքստը'});
+ const read=()=>{const raw=box.value.trim(),p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
+  const key=hash(raw);if(D.tx.some(t=>t.hash===key))return toast('Այս ծանուցումն արդեն գրանցված է');
+  const guess=D.accounts.find(a=>p.last4&&a.last4===p.last4)||D.accounts.find(a=>a.type!=='cash')||D.accounts[0];
+  const amount=h('input',{type:'number',inputMode:'decimal',value:p.amount}),type=select([['expense','Ծախս'],['income','Եկամուտ']],p.type),account=accounts(guess.id),shop=h('input',{value:p.merchant,placeholder:'Խանութ / ուղարկող',maxLength:60});
+  const category=h('select'),options=()=>{category.replaceChildren(h('option',{value:'',textContent:'❔ Հետո ընտրել'}),...D.cats.filter(c=>c.type===type.value).map(c=>h('option',{value:c.id,textContent:c.icon+' '+c.name})));category.value=cat(p.cat)?.type===type.value?p.cat:''};type.onchange=options;options();
+  sheet(h('h1',{textContent:'Ստուգեք'}),type,amount,shop,category,account,btn('✓ Գրանցել',()=>{const n=+amount.value;if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');close();
+   addTx({type:type.value,amount:n,account:+account.value,cat:+category.value||null,merchant:shop.value.trim(),note:'',source:'auto',raw,hash:key,at:Date.now()})},'main'))};
+ sheet(h('h1',{textContent:'📩 Ծանուցումից'}),box,btn('📋 Տեղադրել պատճենվածը',async()=>{try{box.value=await navigator.clipboard.readText();read()}catch(e){toast('Սեղմեք դաշտին և ընտրեք «Տեղադրել»')}}),btn('Կարդալ',read,'main'))}
+function txSheet(t){const amount=h('input',{type:'number',inputMode:'decimal',value:t.amount}),shop=h('input',{value:t.merchant,placeholder:'Խանութ',maxLength:60}),note=h('input',{value:t.note,placeholder:'Նշում',maxLength:100}),account=accounts(t.account);
+ const category=t.type==='transfer'?null:select([['','❔ Չդասակարգված'],...D.cats.filter(c=>c.type===t.type).map(c=>[c.id,c.icon+' '+c.name])],t.cat??'');
+ sheet(h('h1',{textContent:'Գործարք'}),amount,shop,category,account,note,t.raw?h('div',{className:'card mute',textContent:t.raw}):null,
+  btn('Պահպանել',()=>{const n=+amount.value;if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');Object.assign(t,{amount:n,merchant:shop.value.trim(),note:note.value.trim(),account:+account.value,cat:category?+category.value||null:null});save();close();draw()},'main'),
+  btn('🗑 Ջնջել',()=>{if(confirm('Ջնջե՞լ գործարքը')){D.tx=D.tx.filter(x=>x!==t);save();close();draw()}},'main'))}
+function accountSheet(a){const name=h('input',{value:a?.name||'',placeholder:'Անուն (օր.՝ Ameria Visa, Idram)',maxLength:30}),type=select([['card','💳 Քարտ'],['wallet','👛 Էլ. դրամապանակ'],['cash','💵 Կանխիկ']],a?.type||'card'),
+  last=h('input',{value:a?.last4||'',placeholder:'Քարտի վերջին 4 թիվը (ըստ ցանկության)',maxLength:4,inputMode:'numeric'}),now=h('input',{type:'number',inputMode:'decimal',value:a?Math.round(balance(a)):'',placeholder:'Ընթացիկ մնացորդ'});
+ sheet(h('h1',{textContent:a?'Հաշիվ':'Նոր հաշիվ'}),name,type,last,text('Ընթացիկ մնացորդ','mute'),now,btn('Պահպանել',()=>{if(!name.value.trim())return toast('Գրեք անունը');
+   const obj=a||{id:D.next++,opening:0};Object.assign(obj,{name:name.value.trim(),type:type.value,last4:last.value.replace(/\D/g,'')});if(!a)D.accounts.push(obj);obj.opening+=(+now.value||0)-balance(obj);save();close();draw()},'main'),
+  a&&D.accounts.length>1&&!D.tx.some(t=>t.account===a.id||t.to===a.id)?btn('🗑 Ջնջել հաշիվը',()=>{D.accounts=D.accounts.filter(x=>x!==a);save();close();draw()},'main'):null)}
+function limitSheet(c){const v=h('input',{type:'number',inputMode:'decimal',value:c.limit||'',placeholder:'Ամսական սահման (֏)'});
+ sheet(h('h1',{textContent:c.icon+' '+c.name}),v,btn('Պահպանել',()=>{c.limit=Math.max(0,+v.value||0);save();close();draw()},'main'))}
+function ruleSheet(){const k=h('input',{placeholder:'Բառ (օր.՝ sas)',maxLength:40,autocapitalize:'none'}),c=select(D.cats.map(c=>[c.id,c.icon+' '+c.name]));
+ sheet(h('h1',{textContent:'Նոր կանոն'}),k,c,btn('Ավելացնել',()=>{const key=k.value.trim().toLowerCase();if(key.length<2)return toast('Գրեք բառը');D.rules=D.rules.filter(r=>r.key!==key);D.rules.push({key,cat:+c.value});save();close();draw()},'main'))}
+
+const PAGES={home:['🏠','Գլխավոր',home],history:['🧾','Պատմություն',history],add:null,analytics:['📊','Վերլուծ.',analytics],settings:['👛','Հաշիվներ',settings]};
+function draw(){$('view').replaceChildren(...PAGES[page][2]().flat(2).filter(Boolean));
+ $('nav').replaceChildren(...Object.entries(PAGES).map(([k,v])=>{if(!v)return btn('+',keypad,'plus');const b=h('button',{type:'button',onclick:()=>{page=k;draw();scrollTo(0,0)}},h('i',{textContent:v[0]}),v[1]);if(k===page)b.setAttribute('aria-current','page');return b}))}
+draw();
+</script></body></html>
