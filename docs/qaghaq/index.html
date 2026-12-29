@@ -5,44 +5,67 @@
 <title>Իմ Թաղամասը</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-body{height:100vh;height:100dvh;overflow:hidden;background:linear-gradient(#8ecdf2,#dff3ff)}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#top{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:6px;justify-content:space-between;pointer-events:none}
-.chip{background:#fffffff0;border-radius:14px;padding:7px 11px;font-size:12px;color:#556;box-shadow:0 3px 10px #0002}.chip b{display:block;font-size:17px;color:#14532d}
-#zoom{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:6px}
-#zoom button{width:40px;height:40px;font-size:20px;border-radius:20px}
-button{border:0;border-radius:14px;background:#fff;color:#123;padding:12px;font-size:15px;font-weight:700;box-shadow:0 3px 10px #0002}
-#panel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);background:#fff;border-radius:22px;padding:14px;box-shadow:0 8px 30px #0004;max-height:52vh;overflow:auto}
-#panel h2{font-size:17px;margin-bottom:4px}#panel p{font-size:13px;color:#667;margin-bottom:10px;line-height:1.4}
+body{height:100vh;height:100dvh;overflow:hidden;background:#7ec3ee}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#top{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 6px);display:flex;gap:5px;align-items:center}
+#lvl{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 10px #0004}
+#lvl b{width:40px;height:40px;border-radius:20px;background:#173a63;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.chip{flex:1;background:linear-gradient(#1d4470ee,#0f2744ee);border:1px solid #ffffff33;border-radius:12px;padding:5px 8px;font-size:10px;color:#bcd3ee;box-shadow:0 3px 10px #0003;white-space:nowrap}
+.chip b{display:block;font-size:14px;color:#fff}.chip:first-of-type b{color:#ffd859}
+#task{position:fixed;left:8px;right:60px;top:calc(env(safe-area-inset-top) + 66px);display:flex;align-items:center;gap:8px;background:#fffffff0;border-radius:14px;padding:8px 10px;font-size:13px;color:#123;box-shadow:0 3px 10px #0003}
+#task span{flex:1;line-height:1.3}#task small{display:block;color:#667}
+#zoom{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 66px);display:flex;flex-direction:column;gap:6px}
+#zoom button{width:42px;height:42px;font-size:20px;border-radius:21px;padding:0}
+button{border:0;border-radius:14px;background:linear-gradient(#fff,#e6edf5);color:#123;padding:11px;font-size:14px;font-weight:700;box-shadow:0 3px 0 #0002,0 4px 12px #0002}
+button:active{transform:translateY(2px)}
+#panel{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(#fdfeff,#eef4fb);border-radius:20px;padding:12px;box-shadow:0 8px 30px #0005;border:1px solid #fff}
+#panel h2{font-size:16px;margin-bottom:6px;color:#173a63}#panel p{font-size:13px;color:#566;margin-bottom:8px;line-height:1.4}
 .row{display:flex;gap:8px}.row button{flex:1}
-.opt{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:6px;background:#f1f5f9;box-shadow:none;text-align:left}
-.opt small{display:block;font-weight:500;color:#667;font-size:12px}.opt:disabled{opacity:.45}.opt>span:last-child{white-space:nowrap;margin-left:8px}
-.go{background:#16a34a;color:#fff}.gold{background:#f5c542}
-#toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#123d;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.cards{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.card{flex:none;width:128px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px}
+.card canvas{width:96px;height:88px}.card small{font-weight:500;font-size:11px;color:#667}.card em{font-style:normal;color:#14803c;font-size:13px}
+.card:disabled{opacity:.45;filter:grayscale(.6)}
+.go{background:linear-gradient(#35c568,#169a48);color:#fff}.gold{background:linear-gradient(#ffd85c,#f0b323)}
+#toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#0f2744ee;color:#fff;padding:11px 18px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="top"><div class="chip">Գումար<b id="money"></b></div><div class="chip">Վարձ / օր<b id="rent"></b></div><div class="chip">Շուկա · օր <span id="day"></span><b id="market"></b></div></div>
-<div id="zoom"><button data-z="1.2">＋</button><button data-z="0.83">－</button><button data-r="1">⟳</button></div>
+<div id="top"><div id="lvl"><b></b></div><div class="chip">Գումար<b id="money"></b></div><div class="chip">Բնակիչ<b id="pop"></b></div><div class="chip">Գոհունակ<b id="joy"></b></div><div class="chip">Շուկա<b id="market"></b></div></div>
+<div id="task"></div>
+<div id="zoom"><button data-z="1.25">＋</button><button data-z="0.8">－</button><button data-r="1">⟳</button></div>
 <div id="panel"></div><div id="toast"></div>
 <script>
-const TYPES={hut:{n:'Տնակ',cost:20000,value:27000,rent:700,t:5,w:.52,h:.38,roof:.28,c:[232,184,120],r:[180,72,52],fl:1},
- villa:{n:'Առանձնատուն',cost:55000,value:78000,rent:2100,t:10,w:.66,h:.62,roof:.34,c:[244,238,224],r:[52,100,160],fl:2},
- block:{n:'Բազմաբնակարան',cost:140000,value:205000,rent:5800,t:18,w:.7,h:1.55,roof:0,c:[214,158,130],r:[90,90,100],fl:5},
- tower:{n:'Բիզնես կենտրոն',cost:400000,value:600000,rent:18000,t:30,w:.68,h:2.5,roof:0,c:[120,176,214],r:[60,90,120],fl:8}};
+const TYPES={
+ hut:{n:'Տնակ',lv:1,cost:20000,value:27000,rent:700,t:5,pop:4,xp:20},
+ villa:{n:'Առանձնատուն',lv:1,cost:55000,value:78000,rent:2100,t:10,pop:8,xp:40},
+ shop:{n:'Խանութ',lv:2,cost:70000,value:96000,rent:2900,t:10,joy:8,xp:50},
+ park:{n:'Այգի',lv:2,cost:30000,value:0,rent:0,t:5,joy:14,xp:30},
+ block:{n:'Բազմաբնակարան',lv:3,cost:140000,value:205000,rent:5800,t:18,pop:60,xp:110},
+ tower:{n:'Բիզնես կենտրոն',lv:4,cost:400000,value:600000,rent:18000,t:30,joy:4,xp:300}};
 const DAY=10000,KEY='qaghaq1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=S&&S.cells?S:{money:60000,day:1,market:1,size:4,cells:{},last:Date.now()};
 const save=()=>{S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id),money=n=>Math.round(n).toLocaleString('en-US')+' $';
 const built=c=>Date.now()>=c.ready;
-const rentTotal=()=>Object.values(S.cells).reduce((a,c)=>a+(c.state==='rent'?TYPES[c.type].rent:0),0);
+const all=()=>Object.values(S.cells);
+const ready=()=>all().filter(built);
+const people=()=>ready().reduce((a,c)=>a+(c.state!=='own'?TYPES[c.type].pop||0:0),0);
+const joy=()=>Math.max(30,Math.min(100,60+ready().reduce((a,c)=>a+(TYPES[c.type].joy||0),0)-Math.floor(people()/12)));
+const rentTotal=()=>Math.round(all().reduce((a,c)=>a+(c.state==='rent'&&built(c)?TYPES[c.type].rent:0),0)*(.6+joy()/200));
+const level=()=>1+Math.floor(Math.sqrt((S.xp||0)/50));
+const levelPart=()=>{const l=level(),a=50*(l-1)**2,b=50*l**2;return((S.xp||0)-a)/(b-a)};
+const count=t=>ready().filter(c=>c.type===t).length;
+const TASKS=[['Կառուցիր 2 տնակ',()=>count('hut'),2,15000],['Տուր մի տուն վարձով',()=>all().filter(c=>c.state==='rent').length,1,10000],['Վաճառիր մի տուն',()=>all().filter(c=>c.state==='sold').length,1,15000],
+ ['Բացիր խանութ',()=>count('shop'),1,25000],['Սարքիր այգի',()=>count('park'),1,20000],['Հավաքիր 50 բնակիչ',people,50,40000],['Կառուցիր բազմաբնակարան',()=>count('block'),1,60000],['Մեծացրու հողատարածքը',()=>S.size-4,1,50000],['Կառուցիր բիզնես կենտրոն',()=>count('tower'),1,150000],['Հավաքիր 2,000,000 $',()=>S.money,2000000,300000]];
+function claim(){const t=TASKS[S.task||0];if(!t||t[1]()<t[2])return;S.money+=t[3];S.xp=(S.xp||0)+30;S.task=(S.task||0)+1;save();beep(660,880,1100);toast('Պարգև՝ +'+money(t[3]));panel()}
 const expandCost=()=>({4:150000,5:400000,6:900000,7:2000000})[S.size];
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>e.style.opacity=0,1600)}
 let audio;function beep(...f){try{audio??=new AudioContext();f.forEach((x,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.frequency.value=x;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.25)})}catch(e){}}
 
 /* ---------- game ---------- */
 let sel=null,view='';
-function build(k){const T=TYPES[k];if(!sel||S.cells[sel]||S.money<T.cost)return;S.money-=T.cost;S.cells[sel]={type:k,state:'own',ready:Date.now()+T.t*1000};save();beep(330,440);panel()}
+function build(k){const T=TYPES[k];if(!sel||S.cells[sel]||S.money<T.cost||level()<T.lv)return;const l=level();S.money-=T.cost;S.xp=(S.xp||0)+T.xp;S.cells[sel]={type:k,state:'own',ready:Date.now()+T.t*1000};save();beep(330,440);if(level()>l){toast('⭐ Նոր մակարդակ՝ '+level());beep(520,660,880)}panel()}
+function demolish(){const c=S.cells[sel];if(!c||c.state!=='own'||!confirm('Քանդե՞լ շենքը'))return;S.money+=Math.round(TYPES[c.type].cost*.4);delete S.cells[sel];save();panel()}
 const price=c=>Math.round(TYPES[c.type].value*S.market/100)*100;
 function sell(){const c=S.cells[sel];if(!c||c.state!=='own'||!built(c))return;const p=price(c);S.money+=p;c.state='sold';save();beep(660,880,1320);toast('Վաճառվեց՝ +'+money(p));panel()}
 function toggleRent(){const c=S.cells[sel];if(!c||c.state==='sold'||!built(c))return;c.state=c.state==='rent'?'own':'rent';save();beep(520,700);panel()}
@@ -53,79 +76,130 @@ function tick(){S.day++;S.money+=rentTotal();S.market=Math.min(1.3,Math.max(.75,
 {const d=Math.floor(Math.min(36e5,Date.now()-S.last)/DAY),got=d*rentTotal();if(got>0){S.money+=got;S.day+=d;setTimeout(()=>toast('Վարձը հավաքվեց՝ +'+money(got)),500)}save()}
 setInterval(()=>{if(!document.hidden)tick()},DAY);
 
-function hud(){$('money').textContent=money(S.money);$('rent').textContent=money(rentTotal());$('day').textContent=S.day;
+function hud(){$('money').textContent=money(S.money);$('pop').textContent=people();$('joy').textContent=joy()+'%';
+ $('lvl').style.background='conic-gradient(#ffd859 '+levelPart()*360+'deg,#ffffffaa 0)';$('lvl').firstChild.textContent=level();
+ const t=TASKS[S.task||0],have=t?t[1]():0;
+ $('task').replaceChildren(...(t?[el('span',{},'🎯 '+t[0],el('small',{textContent:Math.min(have,t[2]).toLocaleString('en-US')+' / '+t[2].toLocaleString('en-US')+' · պարգև '+money(t[3])})),have>=t[2]?btn('Ստանալ',claim,'gold'):null]:[el('span',{textContent:'🏆 Բոլոր առաջադրանքները կատարված են'})]).filter(Boolean));
  const m=Math.round((S.market-1)*100);$('market').textContent=(m>=0?'▲ +':'▼ ')+m+'%';$('market').style.color=m>=0?'#15803d':'#b91c1c'}
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e}
 function btn(text,fn,cls,off){return el('button',{textContent:text,onclick:fn,className:cls||'',disabled:!!off})}
 function panel(){
- hud();const P=$('panel'),c=sel&&S.cells[sel];
+ const P=$('panel'),c=sel&&S.cells[sel];
  const left=c?Math.max(0,Math.ceil((c.ready-Date.now())/1000)):0;
- const sig=[sel,c&&c.state,left,S.size,S.day,Object.keys(TYPES).map(k=>S.money>=TYPES[k].cost),S.money>=expandCost()].join();
- if(sig===view)return;view=sig;const kids=[];
- if(!sel){kids.push(el('h2',{textContent:'🏗️ Իմ Թաղամասը'}),el('p',{textContent:'Սեղմիր ազատ հողամասի վրա՝ տուն կառուցելու համար։ Մատով պտտիր քարտեզը։'}),
-   el('div',{className:'row'},expandCost()?btn('Մեծացնել հողը · '+money(expandCost()),expand,'gold',S.money<expandCost()):null,btn('↺ Նորից',reset)))}
- else if(!c){kids.push(el('h2',{textContent:'Ի՞նչ կառուցենք'}));
-   for(const[k,T]of Object.entries(TYPES))kids.push(el('button',{className:'opt',disabled:S.money<T.cost,onclick:()=>build(k)},
-     el('span',{},T.n,el('small',{textContent:'Վաճառք ~'+money(T.value)+' · վարձ '+money(T.rent)+'/օր · '+T.t+' վրկ'})),el('span',{textContent:money(T.cost)})));
-   kids.push(btn('Փակել',()=>{sel=null;panel()}))}
+ const t=TASKS[S.task||0];
+ const sig=[sel,c&&c.state,left,S.size,S.day,S.money,S.xp,S.task,t&&t[1](),people(),joy()].join();
+ if(sig===view)return;view=sig;hud();
+ const scroll=P.querySelector('.cards')?.scrollLeft||0,kids=[];
+ const close=btn('Փակել',()=>{sel=null;panel()});
+ if(!sel)kids.push(el('h2',{textContent:'🏙️ Իմ Թաղամասը'}),el('p',{textContent:'Վարձ՝ '+money(rentTotal())+' / օր · Սեղմիր ազատ հողամասին՝ կառուցելու համար։'}),
+   el('div',{className:'row'},expandCost()?btn('Մեծացնել հողը · '+money(expandCost()),expand,'gold',S.money<expandCost()):null,btn('↺ Նորից',reset)))
+ else if(!c){kids.push(el('h2',{textContent:'Ի՞նչ կառուցենք'}),el('div',{className:'cards'},...Object.entries(TYPES).map(([k,T])=>{const lock=level()<T.lv;
+   return el('button',{className:'card',disabled:lock||S.money<T.cost,onclick:()=>build(k)},preview(k),T.n,el('em',{textContent:lock?'🔒 մակարդակ '+T.lv:money(T.cost)}),
+    el('small',{textContent:k==='park'?'+'+T.joy+'% գոհունակություն':'վարձ '+money(T.rent)}))})),close)}
  else{const T=TYPES[c.type];kids.push(el('h2',{textContent:T.n}));
-   if(c.state==='sold')kids.push(el('p',{textContent:'Այս տունը վաճառված է։ Նոր կառուցելու համար ընտրիր ազատ հողամաս։'}));
-   else if(left)kids.push(el('p',{textContent:'👷 Կառուցվում է… '+left+' վրկ'}));
-   else kids.push(el('p',{textContent:(c.state==='rent'?'🔑 Վարձով է տրված՝ '+money(T.rent)+' ամեն օր։':'Տունը պատրաստ է։')+' Հիմա կառժենա '+money(price(c))+'։'}),
-     el('div',{className:'row'},c.state==='own'?btn('💰 Վաճառել',sell,'gold'):null,btn(c.state==='rent'?'Դադարեցնել վարձը':'🔑 Տալ վարձով',toggleRent,'go')));
-   kids.push(el('p',{}),el('div',{className:'row'},btn('Փակել',()=>{sel=null;panel()})))}
- P.replaceChildren(...kids)}
+   if(c.state==='sold')kids.push(el('p',{textContent:'Այս շենքը վաճառված է, այնտեղ արդեն ապրում են։'}));
+   else if(left)kids.push(el('p',{textContent:'🏗️ Կառուցվում է… '+left+' վրկ'}));
+   else if(c.type==='park')kids.push(el('p',{textContent:'🌳 Այգին թաղամասի մարդկանց ուրախացնում է, վարձն էլ աճում է։'}),el('div',{className:'row'},btn('Քանդել',demolish)));
+   else kids.push(el('p',{textContent:(c.state==='rent'?'🔑 Վարձով է՝ '+money(T.rent)+' ամեն օր։':'Շենքը պատրաստ է։')+' Գինը հիմա՝ '+money(price(c))+'։'}),
+     el('div',{className:'row'},c.state==='own'?btn('💰 Վաճառել',sell,'gold'):null,btn(c.state==='rent'?'Դադարեցնել':'🔑 Վարձով',toggleRent,'go'),c.state==='own'?btn('Քանդել',demolish):null));
+   kids.push(el('p',{}),el('div',{className:'row'},close))}
+ P.replaceChildren(...kids);const cards=P.querySelector('.cards');if(cards)cards.scrollLeft=scroll}
 
 /* ---------- 3D view ---------- */
-const cv=$('c'),g=cv.getContext('2d');let W,H,yaw=.75,zoom=1,cs=1,sn=0;const PITCH=.62,SP=Math.sin(PITCH),CP=Math.cos(PITCH);
+const cv=$('c');let g=cv.getContext('2d'),W,H,yaw=.72,zoom=1,cs=1,sn=0,dim=1,night=0,OX=0,OY=0,SC=100,persp=1;
+const PITCH=.66,SP=Math.sin(PITCH),CP=Math.cos(PITCH),STEP=1.36,HEIGHT={hut:.55,villa:.95,shop:.6,park:.3,block:1.9,tower:3};
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
 const depth=(x,z)=>x*sn+z*cs;
-function pr(x,y,z){const X=x*cs-z*sn,Z=x*sn+z*cs,D=22,f=D/(D-Z*CP-y*SP),s=Math.min(W,H*.62)/(S.size+2.3)*zoom*f;return[W/2+X*s,H*.40+(Z*SP-y*CP)*s]}
-const rgb=(c,l=1)=>'rgb('+c.map(v=>Math.min(255,v*l)|0).join()+')';
-function poly(pts,fill,line){g.beginPath();pts.forEach((p,i)=>{const q=pr(...p);i?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.fillStyle=fill;g.fill();if(line){g.strokeStyle=line;g.lineWidth=1;g.stroke()}}
-const SIDES=[[0,1],[1,0],[0,-1],[-1,0]];
-function box(x,z,hw,y0,y1,c,floors){
- SIDES.forEach(([nx,nz])=>{const facing=nx*sn+nz*cs;if(facing<=.001)return;
-  const tx=-nz,tz=nx,P=(u,y,o=0)=>[x+nx*(hw+o)+tx*u*hw,y,z+nz*(hw+o)+tz*u*hw],l=.62+.38*Math.max(0,nx*.55+nz*.83);
+function pr(x,y,z){const X=x*cs-z*sn,Z=x*sn+z*cs,f=persp?26/(26-Z*CP-y*SP):1,s=SC*f;return[OX+X*s,OY+(Z*SP-y*CP)*s]}
+const rgb=(c,l=1)=>'rgb('+c.map(v=>Math.min(255,v*l*dim)|0).join()+')';
+function poly(pts,fill){g.beginPath();for(let i=0;i<pts.length;i++){const q=pr(...pts[i]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])}g.closePath();g.fillStyle=fill;g.fill()}
+const SIDES=[[0,1],[1,0],[0,-1],[-1,0]],light=(nx,nz)=>.66+.4*Math.max(0,nx*.5+nz*.86);
+const flat=(x,z,hx,hz,y,c,l=1)=>poly([[x-hx,y,z-hz],[x+hx,y,z-hz],[x+hx,y,z+hz],[x-hx,y,z+hz]],rgb(c,l));
+const shadow=(x,z,hx,hz,h)=>{const dx=-h*.32,dz=-h*.5;poly([[x-hx,.006,z+hz],[x-hx+dx,.006,z+hz+dz],[x-hx+dx,.006,z-hz+dz],[x+hx+dx,.006,z-hz+dz],[x+hx,.006,z-hz],[x+hx,.006,z+hz]],'rgba(10,25,40,.24)')};
+// box with optional windows: floors x columns of glass on every visible wall
+function box(x,z,hx,hz,y0,y1,c,o={}){
+ for(const[nx,nz]of SIDES){if(nx*sn+nz*cs<=.001)continue;
+  const tx=-nz,tz=nx,w=nx?hz:hx,dp=nx?hx:hz,P=(u,y,e=0)=>[x+nx*(dp+e)+tx*u*w,y,z+nz*(dp+e)+tz*u*w],l=light(nx,nz);
   poly([P(-1,y0),P(1,y0),P(1,y1),P(-1,y1)],rgb(c,l));
-  if(floors){const fh=(y1-y0)/floors;for(let f=0;f<floors;f++)for(const u of floors>3?[-.62,0,.62]:[-.5,.5]){const b=y0+f*fh+fh*.28,t=b+fh*.46;
-    const door=f===0&&nz===1&&u===(floors>3?0:.5);
-    poly([P(u-.19,door?y0:b,.004),P(u+.19,door?y0:b,.004),P(u+.19,t,.004),P(u-.19,t,.004)],door?'#6b4226':'#9fd8ff','#ffffffaa')}}});
- poly([[x-hw,y1,z-hw],[x+hw,y1,z-hw],[x+hw,y1,z+hw],[x-hw,y1,z+hw]],rgb(c,1.08))}
-function roof(x,z,hw,y,h,c){const a=[x,y+h,z],o=hw*1.12;
- SIDES.map(([nx,nz])=>({nx,nz,d:nx*sn+nz*cs})).sort((p,q)=>p.d-q.d).forEach(({nx,nz})=>{const tx=-nz,tz=nx;
-  poly([[x+nx*o-tx*o,y,z+nz*o-tz*o],[x+nx*o+tx*o,y,z+nz*o+tz*o],a],rgb(c,.65+.4*Math.max(0,nx*.55+nz*.83)),'#0002')})}
-function tree(x,z,s){box(x,z,.025*s,0,.14*s,[120,82,50]);roof(x,z,.13*s,.1*s,.3*s,[58,140,70]);roof(x,z,.1*s,.25*s,.27*s,[74,165,82])}
-function house(x,z,c){const T=TYPES[c.type],hw=T.w/2,left=c.ready-Date.now(),p=left>0?Math.max(.08,1-left/(T.t*1000)):1;
- poly([[x-hw-.06,.005,z-hw-.06],[x+hw+.06,.005,z-hw-.06],[x+hw+.06,.005,z+hw+.06],[x-hw-.06,.005,z+hw+.06]],'#c9c4b8');
- box(x,z,hw,0,T.h*p,T.c,p===1?T.fl:0);
- if(p<1){const top=T.h+.25;box(x+hw+.1,z-hw,.02,0,top,[250,190,30]);box(x+hw*.4,z-hw,.02,top-.03,top,[250,190,30]);return}
- if(T.roof)roof(x,z,hw,T.h,T.roof,T.r);else{box(x,z,hw*.45,T.h,T.h+.12,T.r);if(c.type==='tower')box(x,z,.015,T.h+.12,T.h+.6,[200,60,60])}}
-const cells=()=>{const a=[],o=(S.size-1)/2;for(let i=0;i<S.size;i++)for(let j=0;j<S.size;j++)a.push({k:i+'_'+j,x:i-o,z:j-o});return a};
+  if(o.floors){const fh=(y1-y0)/o.floors,n=o.cols||2;
+   for(let f=0;f<o.floors;f++){const b=y0+f*fh+fh*(o.glass?.14:.26),t=b+fh*(o.glass?.72:.5);
+    for(let k=0;k<n;k++){const u=-1+(2*k+1)/n,hu=(o.glass?.88:.55)/n,door=o.door&&f===0&&nz===1&&k===n>>1;
+     const lit=night>.5&&(f*7+k*3+(x*11|0)+(nx+2))%3!==0;
+     poly([P(u-hu,door?y0:b,.004),P(u+hu,door?y0:b,.004),P(u+hu,t,.004),P(u-hu,t,.004)],door?rgb([110,72,45]):lit?'#ffd86b':rgb(o.glass?[96,170,225]:[150,205,240],l));
+     if(o.balcony&&f&&nz===1)poly([P(u-hu*1.2,b-fh*.04,.045),P(u+hu*1.2,b-fh*.04,.045),P(u+hu*1.2,b+fh*.16,.045),P(u-hu*1.2,b+fh*.16,.045)],rgb([235,238,242],l))}}}}
+ flat(x,z,hx,hz,y1,c,o.top??1.1)}
+function roof(x,z,hx,hz,y,h,c){const a=[x,y+h,z];
+ SIDES.map(([nx,nz])=>({nx,nz,d:nx*sn+nz*cs})).sort((p,q)=>p.d-q.d).forEach(({nx,nz})=>{const p=nx?[[x+nx*hx,y,z-hz],[x+nx*hx,y,z+hz],a]:[[x-hx,y,z+nz*hz],[x+hx,y,z+nz*hz],a];poly(p,rgb(c,light(nx,nz)))})}
+function tree(x,z,s,k=0){shadow(x,z,.07*s,.07*s,.3*s);box(x,z,.022*s,.022*s,0,.12*s,[112,80,52]);const c=[[55,132,62],[78,158,70],[40,110,68]][k%3];
+ if(k%3===2){roof(x,z,.13*s,.13*s,.09*s,.3*s,c);roof(x,z,.1*s,.1*s,.24*s,.27*s,c)}else{box(x,z,.1*s,.1*s,.11*s,.27*s,c,{top:1.3});box(x,z,.065*s,.065*s,.27*s,.37*s,c,{top:1.35})}}
+const BODY=[[[232,184,120],[180,72,52]],[[214,224,214],[120,82,62]],[[240,214,196],[86,110,130]]];
+function building(x,z,type,v,p){
+ const up=h=>h*p,[c,r]=BODY[v%3];
+ if(type==='hut'){shadow(x,z,.24,.2,up(.45));box(x,z,.24,.2,0,up(.3),c,{floors:p===1?1:0,cols:3,door:1});if(p===1){roof(x,z,.29,.25,.3,.24,r);box(x+.13,z-.09,.03,.03,.36,.55,[150,90,70])}}
+ else if(type==='villa'){shadow(x-.05,z,.26,.24,up(.75));box(x-.07,z,.24,.25,0,up(.56),[244,238,224],{floors:p===1?2:0,cols:3,door:1});
+  if(p===1){roof(x-.07,z,.29,.3,.56,.3,[[52,100,160],[168,70,58],[66,70,82]][v%3]);box(x+.27,z+.05,.11,.16,0,.24,[226,218,204],{floors:1,cols:1,top:.8});flat(x+.27,z+.3,.1,.09,.012,[190,186,178]);tree(x+.3,z-.27,.8,v)}}
+ else if(type==='shop'){shadow(x,z,.34,.26,up(.5));box(x,z-.04,.34,.24,0,up(.44),[236,232,224],{floors:p===1?1:0,cols:4,glass:1,door:1});
+  if(p===1){box(x,z-.04,.36,.26,.44,.5,[[214,66,66],[38,132,190],[240,150,40]][v%3]);for(let k=0;k<6;k++)poly([[x-.34+k*.113,.31,z+.201],[x-.34+(k+1)*.113,.31,z+.201],[x-.34+(k+1)*.113,.22,z+.33],[x-.34+k*.113,.22,z+.33]],rgb(k%2?[250,250,250]:[214,66,66]));box(x-.1,z-.1,.07,.06,.5,.57,[170,176,184])}}
+ else if(type==='block'){shadow(x,z,.3,.26,up(1.7));box(x,z,.3,.26,0,up(1.6),[[222,166,138],[228,214,184],[176,190,210]][v%3],{floors:p===1?7:0,cols:3,balcony:1,door:1,top:.85});
+  if(p===1){box(x,z,.32,.28,1.6,1.66,[120,110,110]);box(x-.12,z-.08,.09,.08,1.66,1.8,[150,150,158]);box(x+.14,z+.08,.05,.05,1.66,1.74,[196,200,208])}}
+ else if(type==='tower'){shadow(x,z,.3,.3,up(2.6));box(x,z,.36,.36,0,up(.3),[214,218,224],{floors:p===1?1:0,cols:5,glass:1,door:1});const tc=[[58,112,160],[70,132,140],[92,104,150]][v%3];
+  box(x,z,.27,.27,up(.3),up(1.9),tc,{floors:p===1?11:0,cols:3,glass:1});if(p===1){box(x,z,.2,.2,1.9,2.5,tc,{floors:4,cols:2,glass:1});box(x,z,.22,.22,2.5,2.55,[220,226,234]);box(x,z,.012,.012,2.55,3.05,[210,70,70]);if(night>.5||Date.now()%1200<600)box(x,z,.025,.025,3.05,3.1,[255,60,60])}}}
+function park(x,z){flat(x,z,.46,.46,.008,[126,196,100]);flat(x,z,.07,.46,.01,[222,208,170]);flat(x,z,.46,.07,.011,[222,208,170]);box(x,z,.14,.14,0,.06,[205,210,218]);flat(x,z,.11,.11,.065,[86,180,230]);box(x,z,.02,.02,.06,.17+Math.sin(Date.now()/200)*.03,[190,230,250])}
+const PARKTREES=[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]];
+function preview(k){const c=el('canvas',{width:192,height:176}),keep=[g,OX,OY,SC,yaw,cs,sn,dim,night,persp];
+ g=c.getContext('2d');yaw=.7;cs=Math.cos(yaw);sn=Math.sin(yaw);dim=1;night=0;persp=0;const h=HEIGHT[k];SC=Math.min(190,190/(h*.8+.75));OX=96;OY=176-SC*.42;
+ flat(0,0,.46,.46,0,[126,196,100]);if(k==='park'){park(0,0);PARKTREES.forEach(([a,b],i)=>tree(a,b,.9,i))}else building(0,0,k,0,1);
+ [g,OX,OY,SC,yaw,cs,sn,dim,night,persp]=keep;return c}
+// construction site: concrete floors, steel frame and a turning crane
+function site(x,z,c,p){const h=HEIGHT[c.type],now=Date.now();flat(x,z,.4,.4,.008,[190,160,120]);
+ shadow(x,z,.26,.26,h*p);const n=Math.max(1,Math.round(h*3.5*p));for(let i=0;i<n;i++)box(x,z,.27,.27,i*h*p/n,i*h*p/n+.035,[188,190,196]);
+ for(const[a,b]of PARKTREES)box(x+a*.85,z+b*.85,.014,.014,0,h*p+.14,[52,100,190]);
+ const top=h+.45;box(x+.4,z-.4,.028,.028,0,top,[246,186,28]);const ang=now/1400,dx=Math.cos(ang),dz=Math.sin(ang),arm=t=>[x+.4+dx*t,top,z-.4+dz*t];
+ g.strokeStyle=rgb([246,186,28]);g.lineWidth=Math.max(2,SC*.025);g.beginPath();g.moveTo(...pr(...arm(-.2)));g.lineTo(...pr(...arm(.62)));g.stroke();
+ g.strokeStyle='#333';g.lineWidth=1;g.beginPath();g.moveTo(...pr(...arm(.5)));g.lineTo(...pr(x+.4+dx*.5,top-.3-Math.sin(now/500)*.08,z-.4+dz*.5));g.stroke()}
+function lot(x,z,k,c){const v=(k.charCodeAt(0)*5+k.charCodeAt(2)*3)%7;
+ if(!c){if(v<3)for(let i=0;i<3;i++)tree(x+[-.24,.2,-.02][i],z+[-.18,.05,.27][i],.75+((v+i)%3)*.15,v+i);return}
+ const T=TYPES[c.type],left=c.ready-Date.now();if(left>0)return site(x,z,c,Math.max(.08,1-left/(T.t*1000)));
+ if(c.type==='park'){park(x,z);return PARKTREES.forEach(([a,b],i)=>tree(x+a,z+b,.9,v+i))}
+ building(x,z,c.type,v,1);if(c.type==='hut'||c.type==='shop')tree(x-.34,z-.3,.75,v)}
+const cells=()=>{const a=[],o=(S.size-1)/2;for(let i=0;i<S.size;i++)for(let j=0;j<S.size;j++)a.push({k:i+'_'+j,x:(i-o)*STEP,z:(j-o)*STEP});return a};
 const quad=(x,z,h,y=0)=>[[x-h,y,z-h],[x+h,y,z-h],[x+h,y,z+h],[x-h,y,z+h]];
-function sign(x,y,z,t,bg){const[px,py]=pr(x,y,z);g.font='700 12px -apple-system,sans-serif';const w=g.measureText(t).width+12;g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(px-w/2,py-11,w,20,8):g.rect(px-w/2,py-11,w,20);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,px,py)}
+// traffic
+const CARS=Array.from({length:14},(_,i)=>({axis:i%2,line:i*5,t:(i*.37)%1,sp:.00005+(i%4)*.000012,dir:i%4<2?1:-1,c:[[220,60,60],[240,240,244],[40,100,200],[245,190,40],[40,44,52],[60,170,110]][i%6]}));
+function carAt(car,now){const half=S.size*STEP/2,ln=-half+(car.line%(S.size+1))*STEP,t=((car.t+now*car.sp)%1),pos=(car.dir>0?t:1-t)*2*half-half,side=.085*car.dir;
+ return car.axis?[ln-side,pos]:[pos,ln+side]}
+function drawCar(car,x,z){const a=car.axis,hx=a?.06:.12,hz=a?.12:.06;shadow(x,z,hx,hz,.12);box(x,z,hx,hz,.025,.085,car.c);box(x,z,a?.052:.065,a?.065:.052,.085,.135,[190,220,240],{top:1})}
+function ground(){
+ const half=S.size*STEP/2,e=half+.24,far=e+1.7;
+ // countryside and river
+ flat(0,0,far,far,-.01,[104,160,86]);
+ const wave=Date.now()/600;flat(0,-(e+.85),far,.5,-.004,[62,142,205]);
+ for(let i=0;i<9;i++){const x=((i*1.37+wave*.12)%(2*far))-far;flat(x,-(e+.85)+((i%3)-1)*.25,.12,.012,-.002,[170,215,245])}
+ // slab
+ for(const[nx,nz]of SIDES){if(nx*sn+nz*cs<=0)continue;const tx=-nz,tz=nx;poly([[nx*far-tx*far,-.01,nz*far-tz*far],[nx*far+tx*far,-.01,nz*far+tz*far],[nx*far+tx*far,-.4,nz*far+tz*far],[nx*far-tx*far,-.4,nz*far-tz*far]],rgb([136,100,68],light(nx,nz)))}
+ flat(0,0,e,e,0,[82,88,98]);
+ for(let i=0;i<=S.size;i++){const l=-half+i*STEP;for(let t=-half+.2;t<half;t+=.34){flat(l,t,.009,.07,.002,[236,236,220]);flat(t,l,.07,.009,.002,[236,236,220])}}}
+function sign(x,y,z,t,bg){const[px,py]=pr(x,y,z);g.font='700 12px -apple-system,sans-serif';const w=g.measureText(t).width+14;g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(px-w/2,py-11,w,21,10):g.rect(px-w/2,py-11,w,21);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,px,py)}
 function draw(){
- cs=Math.cos(yaw);sn=Math.sin(yaw);g.clearRect(0,0,W,H);
- const e=S.size/2+.45,edge=quad(0,0,e);
- // slab under the land
- SIDES.forEach(([nx,nz])=>{if(nx*sn+nz*cs<=0)return;const tx=-nz,tz=nx;poly([[nx*e-tx*e,0,nz*e-tz*e],[nx*e+tx*e,0,nz*e+tz*e],[nx*e+tx*e,-.3,nz*e+tz*e],[nx*e-tx*e,-.3,nz*e-tz*e]],rgb([139,100,66],.7+.3*Math.abs(nx)))});
- poly(edge,'#8d9096');
- const list=cells();
- for(const{k,x,z}of list){poly(quad(x,z,.43),S.cells[k]?'#86b866':'#7cc26b','#ffffff66');if(k===sel)poly(quad(x,z,.43,.01),'#fde04788','#fff')}
- const objs=[];
- for(const{k,x,z}of list){const c=S.cells[k];if(c)objs.push({d:depth(x,z),f:()=>house(x,z,c)});
-  else if((k.charCodeAt(0)*7+k.charCodeAt(2)*3)%4===0)objs.push({d:depth(x,z),f:()=>tree(x+.18,z-.15,1)})}
- const o=S.size/2+.25;for(let i=-o;i<=o+.01;i+=o/2)for(const[x,z]of[[i,-o],[i,o],[-o,i],[o,i]])objs.push({d:depth(x,z),f:()=>tree(x,z,.75)});
+ const now=Date.now(),phase=(now/1000%120)/120;night=Math.max(0,Math.min(1,(phase-.68)*14))*Math.max(0,Math.min(1,(.98-phase)*14));dim=1-night*.48;
+ document.body.style.background=night>.5?'linear-gradient(#0c1a3c,#2b3f6e)':'linear-gradient(#6fb6ea,#cfeaff)';
+ cs=Math.cos(yaw);sn=Math.sin(yaw);persp=1;SC=Math.min(W,H*.6)/(S.size*STEP+2.2)*1.38*zoom;OX=W/2;OY=H*.43;g.clearRect(0,0,W,H);
+ ground();
+ const list=cells(),objs=[],far=S.size*STEP/2+.24;
+ for(const{k,x,z}of list){const c=S.cells[k];flat(x,z,.56,.56,.004,[206,206,200]);flat(x,z,.49,.49,.006,c?[176,190,150]:[122,190,98]);
+  if(k===sel){flat(x,z,.56,.56,.007,[255,222,60]);flat(x,z,.46,.46,.008,[150,205,100])}
+  objs.push({d:depth(x,z),f:()=>lot(x,z,k,c)})}
+ for(let i=0;i<34;i++){const t=(i%9)/8*2-1,side=i%3,f=far+.35+(i%4)*.3;const[x,z]=side===0?[t*far*1.2,f]:side===1?[f,t*far]:[-f,t*far];objs.push({d:depth(x,z),f:()=>tree(x,z,.8+(i%3)*.18,i)})}
+ for(const car of CARS){const[x,z]=carAt(car,now);objs.push({d:depth(x,z),f:()=>drawCar(car,x,z)})}
  objs.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
- for(const{k,x,z}of list){const c=S.cells[k];if(!c)continue;const T=TYPES[c.type],y=T.h+T.roof+.3,left=Math.ceil((c.ready-Date.now())/1000);
-  if(left>0)sign(x,y,z,'👷 '+left,'#d97706');else if(c.state==='rent')sign(x,y,z,'🔑','#15803d');else if(c.state==='sold')sign(x,y,z,'Վաճառված','#64748b')}
+ for(const{k,x,z}of list){const c=S.cells[k];if(!c)continue;const y=HEIGHT[c.type]+.28,left=Math.ceil((c.ready-now)/1000);
+  if(left>0)sign(x,y+.3,z,'🏗️ '+left+' վրկ','#d97706');else if(c.state==='rent')sign(x,y,z,'🔑 +'+Math.round(TYPES[c.type].rent/100)/10+'k','#15803d');else if(c.state==='sold')sign(x,y,z,'✓ Վաճառված','#475569')}
 }
 function inside([px,py],pts){let r=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[a,b]=pts[i],[c,d]=pts[j];if(b>py!==d>py&&px<(c-a)*(py-b)/(d-b)+a)r=!r}return r}
 function pick(p){
- for(const{k,x,z}of cells().sort((a,b)=>depth(b.x,b.z)-depth(a.x,a.z))){const c=S.cells[k],top=c?TYPES[c.type].h:0;
-  for(let y=top;y>=0;y-=.1)if(inside(p,quad(x,z,y?TYPES[c.type].w/2:.45,y).map(q=>pr(...q))))return k;
-  if(inside(p,quad(x,z,.45).map(q=>pr(...q))))return k}
+ for(const{k,x,z}of cells().sort((a,b)=>depth(b.x,b.z)-depth(a.x,a.z))){const c=S.cells[k],top=c?HEIGHT[c.type]:0;
+  for(let y=top;y>=0;y-=.08)if(inside(p,quad(x,z,y?.34:.5,y).map(q=>pr(...q))))return k}
  return null}
 const pts=new Map();let moved=0,pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pinch=0};
