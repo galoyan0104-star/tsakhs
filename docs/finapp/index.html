@@ -126,6 +126,7 @@ function settings(){
  return[h('h1',{textContent:'Հաշիվներ'}),D.accounts.map(a=>h('button',{type:'button',className:'card tx',onclick:()=>accountSheet(a)},h('span',{className:'ico'},ic(a.type==='cash'?'cash':a.type==='wallet'?'wallet':'card')),h('div',{className:'grow'},h('strong',{textContent:a.name}),text(a.last4?'•••• '+a.last4:a.type==='cash'?'Ձեռքով':'Հաշիվ','mute')),h('strong',{textContent:money(balance(a))}))),
   btn('Նոր հաշիվ',()=>accountSheet(),'main'),
   h('h3',{textContent:'Ավտոմատ կանոններ (բառ → կատեգորիա)'}),h('div',{className:'card'},D.rules.map(r=>h('div',{className:'row'},h('span',{textContent:r.key+' → '+(cat(r.cat)?.name||'?')}),btn('✕',()=>{D.rules=D.rules.filter(x=>x!==r);save();draw()}))),btn('Նոր կանոն',ruleSheet,'main')),
+  h('h3',{textContent:'Օգնություն'}),h('div',{className:'card'},btn('SMS-ից արագ գրանցում',helpSheet,'main')),
   h('h3',{textContent:'Պահեստավորում'}),h('div',{className:'card'},text('Տվյալները պահվում են միայն այս հեռախոսում։ Ժամանակ առ ժամանակ պատճենեք։','mute'),btn('Պահուստային պատճեն (JSON)',()=>download('finapp-backup.json',JSON.stringify(D),'application/json'),'main'),btn('Արտահանել CSV',csv,'main'),btn('Վերականգնել',restore,'main'),btn('Ջնջել բոլոր տվյալները',()=>{if(confirm('Ջնջե՞լ բոլոր տվյալները')){D=fresh();save();draw()}},'main'))]}
 function download(name,data,type){h('a',{href:URL.createObjectURL(new Blob([data],{type})),download:name}).click()}
 function csv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
@@ -195,6 +196,13 @@ function listSheet(list,raw){const last4=D.accounts.find(a=>a.last4&&raw.include
   for(const{t}of pick){const low=t.merchant.toLowerCase(),rule=D.rules.find(r=>low.includes(r.key));
    D.tx.push({id:D.next++,type:t.type,amount:t.amount,account:+account.value,cat:rule&&cat(rule.cat)?.type===t.type?rule.cat:null,merchant:t.merchant,note:'',source:'auto',raw:'',hash:t.hash,at:t.at})}
   D.tx.sort((a,b)=>a.at-b.at);save();draw();toast('Գրանցվեց '+pick.length)},'main'))}
+function helpSheet(){const steps=['Բացեք «Команды» (Shortcuts) ծրագիրը → ներքևում «Автоматизация» → «+»։',
+ 'Ընտրեք «Сообщение»։ «Сообщение содержит» դաշտում գրեք բառ, որը բանկի ամեն SMS-ում կա (օր.՝ AMD)։',
+ 'Ընտրեք «Немедленный запуск» և սեղմեք «Далее»։',
+ 'Ստեղծեք նոր գործողություն «Скопировать в буфер обмена» և որպես տեքստ ընտրեք «Входные данные быстрой команды» (Shortcut Input)։',
+ 'SMS գալուց հետո բացեք FinApp → «Ավելացնել բանկի ծանուցումից» → «Տեղադրել պատճենվածը»։'];
+ sheet(h('h1',{textContent:'SMS-ից արագ գրանցում'}),h('ol',{style:'padding-left:20px;line-height:1.5'},steps.map(t=>h('li',{style:'margin-bottom:8px',textContent:t}))),
+  text('Աշխատում է միայն SMS-ի դեպքում (ոչ push)։ Պատճենվում է վերջին SMS-ը, այնպես որ գրանցեք մինչև հաջորդը գալը։','mute'))}
 function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրեք ծանուցման կամ SMS-ի տեքստը'});
  const read=()=>{const raw=box.value.trim(),list=parseList(raw);if(list.length){close();return listSheet(list,raw)}const p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
   const key=hash(raw);if(D.tx.some(t=>t.hash===key))return toast('Այս ծանուցումն արդեն գրանցված է');
@@ -204,7 +212,7 @@ function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրե
   const category=h('select'),options=()=>{const tr=type.value==='transfer';toRow.hidden=!tr;category.hidden=shop.hidden=tr;category.replaceChildren(h('option',{value:'',textContent:'Հետո ընտրել'}),...D.cats.filter(c=>c.type===type.value).map(c=>h('option',{value:c.id,textContent:c.name})));category.value=cat(p.cat)?.type===type.value?p.cat:''};type.onchange=options;options();
   sheet(h('h1',{textContent:'Ստուգեք'}),type,amount,shop,category,account,toRow,btn('Գրանցել',()=>{const n=+amount.value,tr=type.value==='transfer';if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');if(tr&&to.value===account.value)return toast('Ընտրեք երկու տարբեր հաշիվ');close();
    addTx({type:type.value,amount:n,account:+account.value,...(tr?{to:+to.value}:{}),cat:tr?null:+category.value||null,merchant:tr?'':shop.value.trim(),note:'',source:'auto',raw,hash:key,at:Date.now()})},'main'))};
- sheet(h('h1',{textContent:'Ծանուցումից'}),box,btn('Տեղադրել պատճենվածը',async()=>{try{box.value=await navigator.clipboard.readText();read()}catch(e){toast('Սեղմեք դաշտին և ընտրեք «Տեղադրել»')}}),btn('Կարդալ',read,'main'))}
+ sheet(h('h1',{textContent:'Ծանուցումից'}),box,btn('Տեղադրել պատճենվածը',async()=>{try{box.value=await navigator.clipboard.readText();read()}catch(e){toast('Սեղմեք դաշտին և ընտրեք «Տեղադրել»')}}),btn('Կարդալ',read,'main'),btn('Ինչպես արագացնել SMS-ով',()=>{close();helpSheet()},'main'))}
 function txSheet(t){const amount=h('input',{type:'number',inputMode:'decimal',value:t.amount}),shop=h('input',{value:t.merchant,placeholder:'Խանութ',maxLength:60}),note=h('input',{value:t.note,placeholder:'Նշում',maxLength:100}),account=accounts(t.account);
  const category=t.type==='transfer'?null:select([['','Չդասակարգված'],...D.cats.filter(c=>c.type===t.type).map(c=>[c.id,c.name])],t.cat??'');
  sheet(h('h1',{textContent:'Գործարք'}),amount,shop,category,account,note,t.raw?h('div',{className:'card mute',textContent:t.raw}):null,
