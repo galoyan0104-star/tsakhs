@@ -154,22 +154,25 @@ function keypad(){let type='expense',amount='',category=null,from=1,to=2;
 function parse(raw){const s=raw.replace(/\u00a0/g,' ').trim(),low=s.toLowerCase();
  const num='(\\d{1,3}(?:[ ,]\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)',cur='(?:amd|դրամ|֏|др\\.?|драм)';
  // skip a figure that is the remaining balance
- const hits=[...s.matchAll(new RegExp(num+'\\s*'+cur+'|'+cur+'\\s*'+num,'gi'))].filter(m=>!/(մնացորդ|հասանելի|баланс|остаток|доступно|balance|available)[^\d]{0,12}$/i.test(s.slice(0,m.index)));
+ const hits=[...s.matchAll(new RegExp(num+'\\s*'+cur+'|'+cur+'\\s*'+num,'gi'))].filter(m=>!/(մնացորդ|հասանելի|mnacord[a-z]*|mnac|hasaneli|баланс|остаток|доступно|balance|available)[^\d]{0,12}$/i.test(s.slice(0,m.index)));
  const m=hits[0];if(!m)return null;let v=(m[1]||m[2]).replace(/ /g,'');v=/,\d{1,2}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'');
- const income=/(մուտք(?!ագր)|ստացվ|ստացաք|համալր|աշխատավարձ|зачисл|поступ|пополн|получен|credited|incoming|received|deposit|salary)/i.test(low);
- const last4=s.match(/(?:\*+|•+|x{2,}|քարտ\s*№?\s*)\s*(\d{4})\b/i)?.[1]||'';
+ const atm=/(\batm\b|բանկոմատ|կանխիկացում|kanxikacum|cash withdrawal|снятие)/i.test(low);
+ const income=!atm&&/(\bmutq\b|\bmutk\b|refund|վերադարձ|մուտք(?!ագր)|ստացվ|ստացաք|համալր|աշխատավարձ|зачисл|поступ|пополн|получен|credited|incoming|received|deposit|salary)/i.test(low);
+ const last4=s.match(/(?:\*+|•+|x{2,}|(?:քարտ|\bqart|\bcard)\s*№?\s*)\s*(\d{4})\b/i)?.[1]||'';
  const rule=D.rules.find(r=>low.includes(r.key));
- const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?: [A-Z0-9][A-Z0-9&'.\-]*)*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
- return{amount:+v,type:income?'income':'expense',last4,merchant:names[0]||(rule?rule.key.trim():''),cat:rule&&cat(rule.cat)?.type===(income?'income':'expense')?rule.cat:null}}
+ const place=s.match(/(?:վայր|vayr|խանութ|merchant)\s*[:\-]\s*([^,;\n]{2,40}?)(?=\.\s|[,;\n]|\.?$)/i)?.[1]?.trim();
+ const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?: [A-Z0-9][A-Z0-9&'.\-]*)*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|ATM|VCHARUM|MUTQ|MUTK|QART|MNACORD\w*|KANXIKACUM|PURCHASE|PAYMENT|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
+ return{amount:+v,type:atm?'transfer':income?'income':'expense',last4,merchant:atm?'':place||names[0]||(rule?rule.key.trim():''),cat:rule&&cat(rule.cat)?.type===(income?'income':'expense')?rule.cat:null}}
 function hash(t){let n=2166136261;for(const c of t.toLowerCase().replace(/\s+/g,' ').trim())n=Math.imul(n^c.codePointAt(0),16777619);return(n>>>0).toString(36)}
 function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրեք ծանուցման կամ SMS-ի տեքստը'});
  const read=()=>{const raw=box.value.trim(),p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
   const key=hash(raw);if(D.tx.some(t=>t.hash===key))return toast('Այս ծանուցումն արդեն գրանցված է');
   const guess=D.accounts.find(a=>p.last4&&a.last4===p.last4)||D.accounts.find(a=>a.type!=='cash')||D.accounts[0];
-  const amount=h('input',{type:'number',inputMode:'decimal',value:p.amount}),type=select([['expense','Ծախս'],['income','Եկամուտ']],p.type),account=accounts(guess.id),shop=h('input',{value:p.merchant,placeholder:'Խանութ / ուղարկող',maxLength:60});
-  const category=h('select'),options=()=>{category.replaceChildren(h('option',{value:'',textContent:'Հետո ընտրել'}),...D.cats.filter(c=>c.type===type.value).map(c=>h('option',{value:c.id,textContent:c.name})));category.value=cat(p.cat)?.type===type.value?p.cat:''};type.onchange=options;options();
-  sheet(h('h1',{textContent:'Ստուգեք'}),type,amount,shop,category,account,btn('Գրանցել',()=>{const n=+amount.value;if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');close();
-   addTx({type:type.value,amount:n,account:+account.value,cat:+category.value||null,merchant:shop.value.trim(),note:'',source:'auto',raw,hash:key,at:Date.now()})},'main'))};
+  const amount=h('input',{type:'number',inputMode:'decimal',value:p.amount}),type=select([['expense','Ծախս'],['income','Եկամուտ'],['transfer','Փոխանցում (օր.՝ կանխիկացում)']],p.type),account=accounts(guess.id),shop=h('input',{value:p.merchant,placeholder:'Խանութ / ուղարկող',maxLength:60});
+  const to=accounts((D.accounts.find(a=>a.type==='cash'&&a.id!==guess.id)||D.accounts.find(a=>a.id!==guess.id)||guess).id),toRow=h('div',{},text('Ուր','mute'),to);
+  const category=h('select'),options=()=>{const tr=type.value==='transfer';toRow.hidden=!tr;category.hidden=shop.hidden=tr;category.replaceChildren(h('option',{value:'',textContent:'Հետո ընտրել'}),...D.cats.filter(c=>c.type===type.value).map(c=>h('option',{value:c.id,textContent:c.name})));category.value=cat(p.cat)?.type===type.value?p.cat:''};type.onchange=options;options();
+  sheet(h('h1',{textContent:'Ստուգեք'}),type,amount,shop,category,account,toRow,btn('Գրանցել',()=>{const n=+amount.value,tr=type.value==='transfer';if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');if(tr&&to.value===account.value)return toast('Ընտրեք երկու տարբեր հաշիվ');close();
+   addTx({type:type.value,amount:n,account:+account.value,...(tr?{to:+to.value}:{}),cat:tr?null:+category.value||null,merchant:tr?'':shop.value.trim(),note:'',source:'auto',raw,hash:key,at:Date.now()})},'main'))};
  sheet(h('h1',{textContent:'Ծանուցումից'}),box,btn('Տեղադրել պատճենվածը',async()=>{try{box.value=await navigator.clipboard.readText();read()}catch(e){toast('Սեղմեք դաշտին և ընտրեք «Տեղադրել»')}}),btn('Կարդալ',read,'main'))}
 function txSheet(t){const amount=h('input',{type:'number',inputMode:'decimal',value:t.amount}),shop=h('input',{value:t.merchant,placeholder:'Խանութ',maxLength:60}),note=h('input',{value:t.note,placeholder:'Նշում',maxLength:100}),account=accounts(t.account);
  const category=t.type==='transfer'?null:select([['','Չդասակարգված'],...D.cats.filter(c=>c.type===t.type).map(c=>[c.id,c.name])],t.cat??'');
