@@ -36,6 +36,7 @@ dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;bo
 .ic{display:inline-flex;width:22px;height:22px}.ic svg,.ic img{width:100%;height:100%;object-fit:contain}.ico .ic.pic{width:36px;height:36px}.cats .ic.pic{width:40px;height:40px}.ico:has(.pic){width:46px;height:46px}
 #start{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 32px) 24px 32px;text-align:center}#start[hidden]{display:none}#start form{max-width:360px;margin:auto}#start img{width:96px;height:96px;border-radius:22px}#start .chips{justify-content:center;margin:18px 0 12px}#start button{margin-bottom:8px}#start form>button{width:100%}
 .planrow{width:100%;border:0;background:none;padding:8px 0;text-align:left;align-items:center}
+.wrap .chips{flex-wrap:wrap}
 </style></head><body>
 <main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div><div id="start" hidden></div>
 <script>
@@ -92,7 +93,7 @@ function txRow(t){const c=cat(t.cat),a=acc(t.account),transfer=t.type==='transfe
    h('div',{className:'mute'},(c?c.name+' · ':'')+(a?.name||'')+(transfer?' → '+(acc(t.to)?.name||''):''),h('span',{className:'tag',textContent:t.source==='auto'?'ծանուցում':'ձեռքով'}))),
   h('strong',{textContent:(t.type==='income'?'+':transfer?'':'−')+money(t.amount),className:t.type==='income'?'in':transfer?'mute':''}));
  if(c)b.firstChild.style.background=c.color+'2e';return b}
-function pending(){const list=D.tx.filter(t=>!t.cat&&t.type!=='transfer');if(!list.length)return[];
+function pending(){const list=D.tx.filter(t=>!t.cat&&!t.bill&&!t.debt&&t.type!=='transfer');if(!list.length)return[];
  return[h('h3',{textContent:'Չբաշխված ('+list.length+')'}),list.map(t=>h('div',{className:'card'},
   h('div',{className:'row'},h('strong',{textContent:t.merchant||'Անհայտ'}),h('strong',{textContent:money(t.amount)})),text('Ընտրեք կատեգորիան, ծրագիրը կհիշի','mute'),
   chips(D.cats.filter(c=>c.type===t.type).map(c=>[c.id,c.name]),null,id=>{const before=spentOn(id);t.cat=id;const key=(t.merchant||'').trim().toLowerCase();
@@ -342,7 +343,7 @@ function plan(){
  else list=debts().filter(d=>d.dir===planTab).sort((a,b)=>(!leftOf(a))-(!leftOf(b))||(a.due||'9').localeCompare(b.due||'9')).map(d=>{const rest=leftOf(d),late=rest&&d.due&&d.due<iso;
    return item(d.name,!rest?'Մարված է':[late?'Ուշացած':'',d.due?'մինչև '+d.due.split('-').reverse().join('.'):'',rest<d.amount?'ընդհանուր '+money(d.amount):'',d.note].filter(Boolean).join(' · ')||'Բացել՝ փոխելու համար',rest,late,()=>debtSheet(d),rest?()=>payDebt(d):null,planTab==='iowe'?'Մարել':'Ստացա')});
  return[btn('‹ Գլխավոր',()=>{page='home';draw()}),h('h1',{textContent:'Պարտքեր և պարտադիր'}),
-  chips([['iowe','Ես եմ պարտք'],['owed','Ինձ են պարտք'],['bills','Պարտադիր']],planTab,v=>{planTab=v;draw()}),
+  h('div',{className:'wrap'},chips([['iowe','Ես եմ պարտք'],['owed','Ինձ են պարտք'],['bills','Պարտադիր ծախսեր']],planTab,v=>{planTab=v;draw()})),
   btn('+ Ավելացնել',()=>planTab==='bills'?billSheet():debtSheet(null,planTab),'main'),
   list.length?list:h('div',{className:'card mute',textContent:'Դեռ ոչինչ չկա'})]}
 // ---------- update from inside the app ----------
