@@ -37,6 +37,7 @@ dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;bo
 #start{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 32px) 24px 32px;text-align:center}#start[hidden]{display:none}#start form{max-width:360px;margin:auto}#start img{width:96px;height:96px;border-radius:22px}#start .chips{justify-content:center;margin:18px 0 12px}#start button{margin-bottom:8px}#start form>button{width:100%}
 .planrow{width:100%;border:0;background:none;padding:8px 0;text-align:left;align-items:center}
 .wrap .chips{flex-wrap:wrap}
+.plancard{margin-top:14px}
 </style></head><body>
 <main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div><div id="start" hidden></div>
 <script>
@@ -148,15 +149,17 @@ const sheet=(...kids)=>{const d=$('sheet');d.replaceChildren(...kids.flat().filt
 const close=()=>$('sheet').close();
 const select=(list,value)=>{const s=h('select',{},list.map(([v,l])=>h('option',{value:v,textContent:l})));if(value!=null)s.value=value;return s};
 const accounts=v=>select(D.accounts.map(a=>[a.id,a.name]),v);
-function keypad(){let type='expense',amount='',category=null,from=1,to=2;
+function keypad(){let type='expense',amount='',category=null,from=1,to=2,dir='iowe';const who=h('input',{placeholder:'Անուն (ում / ով)',maxLength:40});
  function render(){const cats=D.cats.filter(c=>c.type===type);if(!cats.some(c=>c.id===category))category=cats[0]?.id??null;
   const show=h('div',{className:'amount',textContent:(+amount||0).toLocaleString('en-US')+' ֏'});
   const press=k=>{amount=k==='⌫'?amount.slice(0,-1):(amount+k).replace(/^0+/,'').slice(0,9);show.textContent=(+amount||0).toLocaleString('en-US')+' ֏'};
   const a=accounts(from),b=accounts(to);a.onchange=()=>from=+a.value;b.onchange=()=>to=+b.value;
-  sheet(chips([['expense','Ծախս'],['income','Եկամուտ'],['transfer','Փոխանցում']],type,v=>{type=v;render()}),show,
-   type==='transfer'?[text('Որտեղից','mute'),a,text('Ուր','mute'),b]:[h('div',{className:'cats'},cats.map(c=>{const e=h('button',{type:'button',onclick:()=>{category=c.id;render()}},h('i',{},ic(catIc(c))),c.name);e.setAttribute('aria-pressed',c.id===category);return e})),a],
+  sheet(h('div',{className:'wrap'},chips([['expense','Ծախս'],['income','Եկամուտ'],['transfer','Փոխանցում'],['debt','Պարտք']],type,v=>{type=v;render()})),show,
+   type==='debt'?[h('div',{className:'wrap'},chips([['iowe','Ես եմ պարտք'],['owed','Ինձ են պարտք']],dir,v=>{dir=v;render()})),who]:type==='transfer'?[text('Որտեղից','mute'),a,text('Ուր','mute'),b]:[h('div',{className:'cats'},cats.map(c=>{const e=h('button',{type:'button',onclick:()=>{category=c.id;render()}},h('i',{},ic(catIc(c))),c.name);e.setAttribute('aria-pressed',c.id===category);return e})),a],
    h('div',{className:'pad'},['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k=>btn(k,()=>press(k)))),
-   btn('Պահպանել',()=>{const n=+amount;if(!n)return toast('Գրեք գումարը');if(type==='transfer'&&from===to)return toast('Ընտրեք տարբեր հաշիվներ');
+   btn('Պահպանել',()=>{const n=+amount;if(!n)return toast('Գրեք գումարը');
+    if(type==='debt'){const name=who.value.trim();if(!name)return toast('Գրեք անունը');close();debts().push({id:D.next++,dir,name,amount:n,paid:0,due:'',note:''});save();draw();return toast('Պարտքը գրանցվեց')}
+    if(type==='transfer'&&from===to)return toast('Ընտրեք տարբեր հաշիվներ');
     close();addTx({type,amount:n,account:from,to:type==='transfer'?to:null,cat:type==='transfer'?null:category,merchant:'',note:'',source:'manual',at:Date.now()})},'main'))}
  render()}
 // read amount, direction, shop and card from a bank notification
@@ -312,7 +315,7 @@ const isPaid=b=>b.skip===monthKey()||D.tx.some(t=>t.bill===b.id&&sameMonth(t));
 const unpaidBills=()=>sum(bills().filter(b=>!isPaid(b)));
 const openPlan=tab=>{planTab=tab;page='plan';draw();scrollTo(0,0)};
 function planCard(){const row=(tab,label,value,cls)=>h('button',{type:'button',className:'row planrow',onclick:()=>openPlan(tab)},h('span',{textContent:label}),h('strong',{textContent:money(value)+'  ›',className:cls}));
- return h('div',{className:'card'},row('iowe','Ես եմ պարտք',sum(debts().filter(d=>d.dir==='iowe').map(d=>({amount:leftOf(d)}))),'out'),
+ return h('div',{className:'card plancard'},row('iowe','Ես եմ պարտք',sum(debts().filter(d=>d.dir==='iowe').map(d=>({amount:leftOf(d)}))),'out'),
   row('owed','Ինձ են պարտք',sum(debts().filter(d=>d.dir==='owed').map(d=>({amount:leftOf(d)}))),'in'),row('bills','Պարտադիր ծախսեր (չվճարված)',unpaidBills(),''))}
 const payFrom=()=>select([...D.accounts.map(a=>[a.id,a.name]),['','Միայն նշել (առանց գործարքի)']],(D.accounts.find(a=>a.type==='cash')||D.accounts[0]).id);
 function paySheet(title,amount,fixed,done){const v=h('input',{type:'number',inputMode:'decimal',value:amount}),from=payFrom();
@@ -347,7 +350,7 @@ function plan(){
   btn('+ Ավելացնել',()=>planTab==='bills'?billSheet():debtSheet(null,planTab),'main'),
   list.length?list:h('div',{className:'card mute',textContent:'Դեռ ոչինչ չկա'})]}
 // ---------- update from inside the app ----------
-const VER='2'; // raise on every release
+const VER='3'; // raise on every release
 let fresher=false;
 async function checkUpdate(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];
  if(v&&v!==VER&&!fresher){fresher=true;if(page==='home'||page==='settings')draw()}return true}catch(e){return false}}
