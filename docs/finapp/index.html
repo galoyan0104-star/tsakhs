@@ -35,6 +35,7 @@ dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:92vh;border:0;bo
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#12162bf0;color:#fff;border-radius:12px;padding:10px 16px;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 .ic{display:inline-flex;width:22px;height:22px}.ic svg,.ic img{width:100%;height:100%;object-fit:contain}.ico .ic.pic{width:36px;height:36px}.cats .ic.pic{width:40px;height:40px}.ico:has(.pic){width:46px;height:46px}
 #start{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 32px) 24px 32px;text-align:center}#start[hidden]{display:none}#start form{max-width:360px;margin:auto}#start img{width:96px;height:96px;border-radius:22px}#start .chips{justify-content:center;margin:18px 0 12px}#start button{margin-bottom:8px}#start form>button{width:100%}
+.planrow{width:100%;border:0;background:none;padding:8px 0;text-align:left;align-items:center}
 </style></head><body>
 <main id="view"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" popover="manual"></div><div id="start" hidden></div>
 <script>
@@ -74,9 +75,9 @@ const spentOn=id=>sum(month('expense').filter(t=>t.cat===id));
 function today(){const now=new Date(),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
  const limits=D.cats.reduce((s,c)=>s+(c.type==='expense'?c.limit:0),0),income=sum(month('income'));
  const room=limits||income;if(!room)return null;
- const spentToday=sum(month('expense').filter(t=>new Date(t.at).toDateString()===now.toDateString()));
+ const spentToday=sum(month('expense').filter(t=>!t.bill&&!t.debt&&new Date(t.at).toDateString()===now.toDateString()));
  const spentBefore=sum(month('expense').filter(t=>!limits||cat(t.cat)?.limit))-spentToday;
- const daily=Math.max(0,room-spentBefore)/left;return{daily,left:daily-spentToday,used:daily?Math.min(1,spentToday/daily):1}}
+ const daily=Math.max(0,room-spentBefore-unpaidBills())/left;return{daily,left:daily-spentToday,used:daily?Math.min(1,spentToday/daily):1}}
 function limitCheck(id,before){const c=cat(id);if(!c?.limit)return;const now=spentOn(id);
  if(before<c.limit&&now>=c.limit)toast(''+c.name+'՝ սահմանաչափը լրացավ');else if(before<c.limit*.8&&now>=c.limit*.8)toast(''+c.name+'՝ սահմանաչափի 80%-ը ծախսվեց')}
 function addTx(t){const before=t.cat?spentOn(t.cat):0;D.tx.push({id:D.next++,...t});save();draw();toast('Պահվեց');if(t.cat&&t.type==='expense')limitCheck(t.cat,before)}
@@ -107,7 +108,7 @@ function home(){
  return[h('h1',{textContent:'FinApp'}),
   h('div',{className:'card hero'},h('small',{textContent:'Ընդհանուր բալանս'}),h('b',{textContent:money(total)}),h('div',{className:'two'},h('div',{},h('small',{textContent:'Քարտեր / դրամապանակներ'}),money(total-cash)),h('div',{},h('small',{textContent:'Կանխիկ'}),money(cash)))),
   h('div',{className:'three'},stat('Եկամուտ',inc,'in'),stat('Ծախս',exp,'out'),stat('Մնացորդ',inc-exp,inc<exp?'out':'')),
-  day,btn('Ավելացնել բանկի ծանուցումից',pasteSheet,'main'),pending(),
+  fresher?btn('Նոր տարբերակ կա՝ Թարմացնել',update,'main'):null,day,btn('Ավելացնել բանկի ծանուցումից',pasteSheet,'main'),planCard(),pending(),
   h('h3',{textContent:'Վերջին գործարքները'}),last.length?last.map(txRow):h('div',{className:'card mute',textContent:'Դեռ գործարք չկա։ Սեղմեք +'})]}
 function history(){
  const list=h('div');
@@ -130,6 +131,7 @@ function settings(){
  return[h('h1',{textContent:'Հաշիվներ'}),D.accounts.map(a=>h('button',{type:'button',className:'card tx',onclick:()=>accountSheet(a)},h('span',{className:'ico'},ic(a.type==='cash'?'cash':a.type==='wallet'?'wallet':'card')),h('div',{className:'grow'},h('strong',{textContent:a.name}),text(a.last4?'•••• '+a.last4:a.type==='cash'?'Ձեռքով':'Հաշիվ','mute')),h('strong',{textContent:money(balance(a))}))),
   btn('Նոր հաշիվ',()=>accountSheet(),'main'),
   h('h3',{textContent:'Ավտոմատ կանոններ (բառ → կատեգորիա)'}),h('div',{className:'card'},D.rules.map(r=>h('div',{className:'row'},h('span',{textContent:r.key+' → '+(cat(r.cat)?.name||'?')}),btn('✕',()=>{D.rules=D.rules.filter(x=>x!==r);save();draw()}))),btn('Նոր կանոն',ruleSheet,'main')),
+  h('h3',{textContent:'Ծրագիր'}),h('div',{className:'card'},text(fresher?'Նոր տարբերակ կա':'Տարբերակ '+VER,'mute'),btn('Թարմացնել ծրագիրը',update,'main')),
   h('h3',{textContent:'Իմ հաշիվը'}),accountCard(),
   h('h3',{textContent:'Օգնություն'}),h('div',{className:'card'},btn('SMS-ից արագ գրանցում',helpSheet,'main')),
   h('h3',{textContent:'Պահեստավորում'}),h('div',{className:'card'},text(D.owner?'Ցանկության դեպքում պահեք նաև ֆայլով։':'Առանց գրանցման տվյալները միայն այս հեռախոսում են։','mute'),btn('Պահուստային պատճեն (JSON)',()=>download('finapp-backup.json',JSON.stringify(D),'application/json'),'main'),btn('Արտահանել CSV',csv,'main'),btn('Վերականգնել',restore,'main'),btn('Ջնջել բոլոր տվյալները',()=>{if(confirm('Ջնջե՞լ բոլոր տվյալները')){D=keep(fresh());save();draw()}},'main'))]}
@@ -243,7 +245,7 @@ function ruleSheet(){const k=h('input',{placeholder:'Բառ (օր.՝ sas)',maxLe
  sheet(h('h1',{textContent:'Նոր կանոն'}),k,c,btn('Ավելացնել',()=>{const key=k.value.trim().toLowerCase();if(key.length<2)return toast('Գրեք բառը');D.rules=D.rules.filter(r=>r.key!==key);D.rules.push({key,cat:+c.value});save();close();draw()},'main'))}
 
 const PAGES={home:['home','Գլխավոր',home],history:['history','Պատմություն',history],add:null,analytics:['analytics','Վերլուծ.',analytics],settings:['wallet','Հաշիվներ',settings]};
-function draw(){$('view').replaceChildren(...PAGES[page][2]().flat(2).filter(Boolean));
+function draw(){$('view').replaceChildren(...(page==='plan'?plan:PAGES[page][2])().flat(2).filter(Boolean));
  $('nav').replaceChildren(...Object.entries(PAGES).map(([k,v])=>{if(!v)return btn('+',keypad,'plus');const b=h('button',{type:'button',onclick:()=>{page=k;draw();scrollTo(0,0)}},h('i',{},ic(v[0],true)),v[1]);if(k===page)b.setAttribute('aria-current','page');return b}))}
 // ---------- account and online copy ----------
 const FB={apiKey:'AIzaSyBMU1z7sf3wNOFHhsTQJZ6qINBRTKIgQxw',authDomain:'gallary-67c66.firebaseapp.com',projectId:'gallary-67c66',
@@ -299,5 +301,57 @@ const accountCard=()=>h('div',{className:'card'},D.owner
  :[text('Գրանցվեք, որ գրառումները պահվեն առցանց ու չկորչեն։','mute'),btn('Մուտք / Գրանցում',()=>authScreen(),'main')]);
 addEventListener('online',()=>{if(D.owner)ready?push():resume()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(D.owner&&ready)reconcile().catch(()=>{})});
-draw();resume();
+// ---------- debts and mandatory monthly payments ----------
+let planTab='iowe';
+const debts=()=>D.debts??=[],bills=()=>D.bills??=[];
+const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
+const paidOf=d=>(d.paid||0)+sum(D.tx.filter(t=>t.debt===d.id));
+const leftOf=d=>Math.max(0,Math.round((d.amount-paidOf(d))*100)/100);
+const isPaid=b=>b.skip===monthKey()||D.tx.some(t=>t.bill===b.id&&sameMonth(t));
+const unpaidBills=()=>sum(bills().filter(b=>!isPaid(b)));
+const openPlan=tab=>{planTab=tab;page='plan';draw();scrollTo(0,0)};
+function planCard(){const row=(tab,label,value,cls)=>h('button',{type:'button',className:'row planrow',onclick:()=>openPlan(tab)},h('span',{textContent:label}),h('strong',{textContent:money(value)+'  ›',className:cls}));
+ return h('div',{className:'card'},row('iowe','Ես եմ պարտք',sum(debts().filter(d=>d.dir==='iowe').map(d=>({amount:leftOf(d)}))),'out'),
+  row('owed','Ինձ են պարտք',sum(debts().filter(d=>d.dir==='owed').map(d=>({amount:leftOf(d)}))),'in'),row('bills','Պարտադիր ծախսեր (չվճարված)',unpaidBills(),''))}
+const payFrom=()=>select([...D.accounts.map(a=>[a.id,a.name]),['','Միայն նշել (առանց գործարքի)']],(D.accounts.find(a=>a.type==='cash')||D.accounts[0]).id);
+function paySheet(title,amount,fixed,done){const v=h('input',{type:'number',inputMode:'decimal',value:amount}),from=payFrom();
+ sheet(h('h1',{textContent:title}),fixed?null:v,text('Որ հաշվից / հաշվին','mute'),from,btn('Հաստատել',()=>{const n=fixed?amount:+v.value;if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');close();done(n,from.value?+from.value:null);save();draw();toast('Պահվեց')},'main'))}
+const payDebt=d=>paySheet(d.name,leftOf(d),false,(n,account)=>{n=Math.min(n,leftOf(d));
+ if(account==null)d.paid=(d.paid||0)+n;else D.tx.push({id:D.next++,type:d.dir==='iowe'?'expense':'income',amount:n,account,cat:null,merchant:d.name,note:'Պարտքի մարում',source:'manual',debt:d.id,at:Date.now()})});
+const payBill=b=>paySheet(b.name,b.amount,false,(n,account)=>{
+ if(account==null)b.skip=monthKey();else D.tx.push({id:D.next++,type:'expense',amount:n,account,cat:b.cat??null,merchant:b.name,note:'Պարտադիր ծախս',source:'manual',bill:b.id,at:Date.now()})});
+function debtSheet(d,dir){const name=h('input',{value:d?.name||'',placeholder:'Անուն',maxLength:40}),amount=h('input',{type:'number',inputMode:'decimal',value:d?.amount||'',placeholder:'Գումար (֏)'}),
+  due=h('input',{type:'date',value:d?.due||''}),note=h('input',{value:d?.note||'',placeholder:'Նշում (ըստ ցանկության)',maxLength:100});
+ sheet(h('h1',{textContent:(d?d.dir:dir)==='iowe'?'Ես եմ պարտք':'Ինձ են պարտք'}),name,amount,text('Վերջնաժամկետ','mute'),due,note,
+  btn('Պահպանել',()=>{const n=+amount.value;if(!name.value.trim())return toast('Գրեք անունը');if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');
+   const o=d||{id:D.next++,dir,paid:0};Object.assign(o,{name:name.value.trim(),amount:n,due:due.value,note:note.value.trim()});if(!d)debts().push(o);save();close();draw()},'main'),
+  d?btn('Ջնջել',()=>{if(confirm('Ջնջե՞լ պարտքը')){D.debts=debts().filter(x=>x!==d);save();close();draw()}},'main'):null)}
+function billSheet(b){const name=h('input',{value:b?.name||'',placeholder:'Անուն (օր.՝ Վարձ, Վարկ, Ինտերնետ)',maxLength:40}),amount=h('input',{type:'number',inputMode:'decimal',value:b?.amount||'',placeholder:'Ամսական գումար (֏)'}),
+  day=h('input',{type:'number',inputMode:'numeric',value:b?.day||'',placeholder:'Ամսի քանիսին (1-31)'}),
+  category=select([['','Առանց կատեգորիայի'],...D.cats.filter(c=>c.type==='expense').map(c=>[c.id,c.name])],b?.cat??'');
+ sheet(h('h1',{textContent:'Պարտադիր ծախս'}),name,amount,day,category,
+  btn('Պահպանել',()=>{const n=+amount.value,x=Math.floor(+day.value);if(!name.value.trim())return toast('Գրեք անունը');if(!(n>0&&isFinite(n)))return toast('Գրեք գումարը');if(!(x>=1&&x<=31))return toast('Օրը՝ 1-ից 31');
+   const o=b||{id:D.next++};Object.assign(o,{name:name.value.trim(),amount:n,day:x,cat:category.value?+category.value:null});if(!b)bills().push(o);save();close();draw()},'main'),
+  b?btn('Ջնջել',()=>{if(confirm('Ջնջե՞լ')){D.bills=bills().filter(x=>x!==b);save();close();draw()}},'main'):null)}
+function plan(){
+ const item=(name,sub,value,late,edit,action,label)=>h('div',{className:'card'},h('button',{type:'button',className:'row planrow',onclick:edit},h('div',{},h('strong',{textContent:name}),text(sub,late?'out':'mute')),h('strong',{textContent:money(value)})),action?btn(label,action,'main'):null);
+ const today=new Date(),iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+ let list;
+ if(planTab==='bills')list=[...bills()].sort((a,b)=>isPaid(a)-isPaid(b)||a.day-b.day).map(b=>{const paid=isPaid(b),last=new Date(today.getFullYear(),today.getMonth()+1,0).getDate(),late=!paid&&today.getDate()>Math.min(b.day,last);
+   return item(b.name,paid?'Այս ամիս վճարված է':(late?'Ուշացած՝ ':'')+'ամսի '+b.day+'-ին',b.amount,late,()=>billSheet(b),paid?null:()=>payBill(b),'Վճարել')});
+ else list=debts().filter(d=>d.dir===planTab).sort((a,b)=>(!leftOf(a))-(!leftOf(b))||(a.due||'9').localeCompare(b.due||'9')).map(d=>{const rest=leftOf(d),late=rest&&d.due&&d.due<iso;
+   return item(d.name,!rest?'Մարված է':[late?'Ուշացած':'',d.due?'մինչև '+d.due.split('-').reverse().join('.'):'',rest<d.amount?'ընդհանուր '+money(d.amount):'',d.note].filter(Boolean).join(' · ')||'Բացել՝ փոխելու համար',rest,late,()=>debtSheet(d),rest?()=>payDebt(d):null,planTab==='iowe'?'Մարել':'Ստացա')});
+ return[btn('‹ Գլխավոր',()=>{page='home';draw()}),h('h1',{textContent:'Պարտքեր և պարտադիր'}),
+  chips([['iowe','Ես եմ պարտք'],['owed','Ինձ են պարտք'],['bills','Պարտադիր']],planTab,v=>{planTab=v;draw()}),
+  btn('+ Ավելացնել',()=>planTab==='bills'?billSheet():debtSheet(null,planTab),'main'),
+  list.length?list:h('div',{className:'card mute',textContent:'Դեռ ոչինչ չկա'})]}
+// ---------- update from inside the app ----------
+const VER='2'; // raise on every release
+let fresher=false;
+async function checkUpdate(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];
+ if(v&&v!==VER&&!fresher){fresher=true;if(page==='home'||page==='settings')draw()}return true}catch(e){return false}}
+async function update(){toast('Թարմացվում է…');if(D.owner&&D.dirty)await push();
+ try{await fetch(location.pathname,{cache:'reload'});location.reload()}catch(e){toast('Ինտերնետ կապ չկա')}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+draw();resume();checkUpdate();
 </script></body></html>
