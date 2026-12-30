@@ -167,7 +167,7 @@ function parse(raw){const s=raw.replace(/\u00a0/g,' ').trim(),low=s.toLowerCase(
  const last4=s.match(/(?:\*+|•+|x{2,}|(?:քարտ|\bqart|\bcard)\s*№?\s*)\s*(\d{4})\b/i)?.[1]||'';
  const rule=D.rules.find(r=>low.includes(r.key));
  const place=s.match(/(?:վայր|vayr|խանութ|merchant)\s*[:\-]\s*([^,;\n]{2,40}?)(?=\.\s|[,;\n]|\.?$)/i)?.[1]?.trim();
- const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?: [A-Z0-9][A-Z0-9&'.\-]*)*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|ATM|VCHARUM|MUTQ|MUTK|QART|MNACORD\w*|KANXIKACUM|PURCHASE|PAYMENT|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
+ const names=(s.replace(/\b(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS)\b/g,'|').match(/[A-Z][A-Z0-9&'.\-]*(?![a-z])(?: [A-Z0-9][A-Z0-9&'.\-]*(?![a-z]))*/g)||[]).map(x=>x.replace(/[.\-]+$/,'')).filter(x=>x.length>2&&!/^(AMD|USD|EUR|RUB|VISA|MASTERCARD|ARCA|POS|SMS|ATM|VCHARUM|MUTQ|MUTK|QART|MNACORD\w*|KANXIKACUM|PURCHASE|PAYMENT|IDBANK|AMERIA\w*|ARDSHIN\w*|IDRAM|BANK|CARD|DEBIT|CREDIT)\b/.test(x));
  return{amount:+v,type:atm?'transfer':income?'income':'expense',last4,merchant:atm?'':place||names[0]||(rule?rule.key.trim():''),cat:rule&&cat(rule.cat)?.type===(income?'income':'expense')?rule.cat:null}}
 function hash(t){let n=2166136261;for(const c of t.toLowerCase().replace(/\s+/g,' ').trim())n=Math.imul(n^c.codePointAt(0),16777619);return(n>>>0).toString(36)}
 // Text copied from a list of transactions (Apple Wallet screenshot via Live Text)
@@ -194,22 +194,31 @@ function parseList(raw,now=new Date()){
  const seen={};
  return amounts.map((a,i)=>{const d=date(dates[i]),base=[names[i].toLowerCase(),a.n,d.getFullYear(),d.getMonth(),d.getDate()].join('|');seen[base]=(seen[base]||0)+1;
   return{merchant:names[i].slice(0,60),amount:a.n,type:a.income?'income':'expense',at:d.getTime(),hash:'w'+hash(base+'|'+seen[base])}})}
+// Several messages collected in one note, each starting with ###
+function parseMessages(raw,now=Date.now()){
+ if(!/^\s*###/m.test(raw))return[];
+ const seen=new Set();
+ return raw.split(/^\s*###/m).map(x=>x.trim()).filter(Boolean).flatMap(msg=>{const p=parse(msg),key=hash(msg);if(!p||!(p.amount>0)||seen.has(key))return[];seen.add(key);
+  const d=msg.match(/(?<![\d.\/])(\d{1,2})[.\/](\d{1,2})[.\/](20\d\d|\d\d)(?![\d.\/])/),at=d&&+d[2]>=1&&+d[2]<=12&&+d[1]>=1&&+d[1]<=31?new Date(d[3].length===2?2000+ +d[3]:+d[3],d[2]-1,+d[1],12).getTime():now;
+  return[{merchant:p.type==='transfer'?'Կանխիկացում':p.merchant||(p.type==='income'?'Մուտք':'Ծախս'),amount:p.amount,type:p.type,last4:p.last4,cat:p.cat,at,hash:key,raw:msg}]})}
 function listSheet(list,raw){const last4=D.accounts.find(a=>a.last4&&raw.includes(a.last4)),account=accounts((last4||D.accounts.find(a=>a.type!=='cash')||D.accounts[0]).id);
  const rows=list.map(t=>{const old=D.tx.some(x=>x.hash===t.hash),check=h('input',{type:'checkbox',checked:!old,disabled:old,style:'width:22px;height:22px;flex:none'});
   return{t,check,el:h('label',{className:'row'},check,h('span',{className:'grow',textContent:t.merchant+(old?' (արդեն կա)':'')}),h('strong',{textContent:money(t.amount)}))}});
  sheet(h('h1',{textContent:'Գտնվեց '+list.length+' գործարք'}),account,h('div',{className:'card'},rows.map(r=>r.el)),btn('Գրանցել նշվածները',()=>{const pick=rows.filter(r=>r.check.checked);if(!pick.length)return toast('Նոր գործարք չկա');close();
-  for(const{t}of pick){const low=t.merchant.toLowerCase(),rule=D.rules.find(r=>low.includes(r.key));
-   D.tx.push({id:D.next++,type:t.type,amount:t.amount,account:+account.value,cat:rule&&cat(rule.cat)?.type===t.type?rule.cat:null,merchant:t.merchant,note:'',source:'auto',raw:'',hash:t.hash,at:t.at})}
+  for(const{t}of pick){const low=t.merchant.toLowerCase(),rule=D.rules.find(r=>low.includes(r.key)),card=t.last4&&D.accounts.find(a=>a.last4===t.last4),from=card?card.id:+account.value,tr=t.type==='transfer';
+   const to=tr?(D.accounts.find(a=>a.type==='cash'&&a.id!==from)||D.accounts.find(a=>a.id!==from)):null;
+   D.tx.push({id:D.next++,type:tr&&!to?'expense':t.type,amount:t.amount,account:from,...(to?{to:to.id}:{}),cat:t.cat||(rule&&cat(rule.cat)?.type===t.type?rule.cat:null),merchant:t.merchant,note:'',source:'auto',raw:t.raw||'',hash:t.hash,at:t.at})}
   D.tx.sort((a,b)=>a.at-b.at);save();draw();toast('Գրանցվեց '+pick.length)},'main'))}
 function helpSheet(){const steps=['Բացեք «Команды» (Shortcuts) և ստեղծեք նոր հրաման «+» կոճակով։',
  'Գործողությունների ցանկից ավելացրեք «Когда я получаю сообщение», իսկ «Сообщение содержит» դաշտում գրեք բառ, որը բանկի ամեն SMS-ում կա (օր.՝ AMD)։ Հին iOS-ում դա «Автоматизация» բաժնում է։',
- 'Ավելացրեք «Скопировать в буфер обмена» և որպես տեքստ ընտրեք «Входные данные команды»։',
+ '«Заметки» ծրագրում ստեղծեք դատարկ նշում՝ «FinApp SMS» անունով։',
+ 'Հրամանի մեջ ավելացրեք «Добавить в заметку»։ Տեքստի դաշտում գրեք ###, նոր տող, հետո ընտրեք «Входные данные команды», իսկ նշումը՝ «FinApp SMS»։',
  'Համոզվեք, որ հրամանի ավտոմատացումը միացված է և աշխատում է առանց հարցնելու։',
- 'SMS գալուց հետո բացեք FinApp → «Ավելացնել բանկի ծանուցումից» → «Տեղադրել պատճենվածը»։'];
+ 'Երբ ուզեք գրանցել՝ բացեք նշումը, «Выбрать все» → «Скопировать», հետո FinApp → «Ավելացնել բանկի ծանուցումից» → «Տեղադրել պատճենվածը»։'];
  sheet(h('h1',{textContent:'SMS-ից արագ գրանցում'}),h('ol',{style:'padding-left:20px;line-height:1.5'},steps.map(t=>h('li',{style:'margin-bottom:8px',textContent:t}))),
-  text('Աշխատում է միայն SMS-ի դեպքում (ոչ push)։ Պատճենվում է վերջին SMS-ը, այնպես որ գրանցեք մինչև հաջորդը գալը։','mute'))}
+  text('Աշխատում է միայն SMS-ի դեպքում (ոչ push)։ Նշումում հավաքվում են բոլոր SMS-ները, իսկ արդեն գրանցվածները FinApp-ը բաց է թողնում։','mute'))}
 function pasteSheet(){const box=h('textarea',{rows:5,placeholder:'Տեղադրեք ծանուցման կամ SMS-ի տեքստը'});
- const read=()=>{const raw=box.value.trim(),list=parseList(raw);if(list.length){close();return listSheet(list,raw)}const p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
+ const read=()=>{const raw=box.value.trim(),list=parseMessages(raw);if(!list.length)list.push(...parseList(raw));if(list.length){close();return listSheet(list,raw)}const p=parse(raw);if(!p||!(p.amount>0))return toast('Գումարը չգտնվեց (օր.՝ 2,500 AMD)');
   const key=hash(raw);if(D.tx.some(t=>t.hash===key))return toast('Այս ծանուցումն արդեն գրանցված է');
   const guess=D.accounts.find(a=>p.last4&&a.last4===p.last4)||D.accounts.find(a=>a.type!=='cash')||D.accounts[0];
   const amount=h('input',{type:'number',inputMode:'decimal',value:p.amount}),type=select([['expense','Ծախս'],['income','Եկամուտ'],['transfer','Փոխանցում (օր.՝ կանխիկացում)']],p.type),account=accounts(guess.id),shop=h('input',{value:p.merchant,placeholder:'Խանութ / ուղարկող',maxLength:60});
